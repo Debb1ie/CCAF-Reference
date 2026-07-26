@@ -1,0 +1,53 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import ConceptBlock from "../../components/ConceptBlock.astro";
+import AxisBadge from "../../components/AxisBadge.astro";
+import ExampleCard from "../../components/ExampleCard.astro";
+import { modules, examplesForModule } from "../../lib/content.js";
+
+export function getStaticPaths() {
+  return modules.map((m) => ({ params: { slug: m.slug }, props: { mod: m } }));
+}
+
+const { mod } = Astro.props as { mod: (typeof modules)[number] };
+const related = examplesForModule(mod.id);
+---
+
+<BaseLayout title={mod.title} activeNav="concepts" description={mod.oneLiner}>
+  <div class="concept-layout">
+    <nav class="concept-toc" aria-label="On this page">
+      <strong style="font-size:0.75rem; text-transform:uppercase; letter-spacing:0.06em; color:var(--text-faint); display:block; margin-bottom:0.4rem;">On this page</strong>
+      {mod.concepts.map((c: any) => (
+        <a href={`#${c.id}`}>{c.term}</a>
+      ))}
+      {related.length > 0 && <a href="#examples">Worked examples ({related.length})</a>}
+    </nav>
+
+    <div>
+      <p class="text-faint" style="margin:0 0 0.3rem; font-size:0.85rem; font-weight:700; text-transform:uppercase; letter-spacing:0.06em;">
+        Module {mod.number}
+      </p>
+      <h1 style="margin-bottom:0.5rem">{mod.title}</h1>
+      <p class="lead text-muted" style="margin-bottom:0.8rem">{mod.oneLiner}</p>
+      <div class="pill-row" style="margin-bottom:2rem">
+        {mod.axisTags.map((a: string) => <AxisBadge id={a} />)}
+      </div>
+
+      <div class="stack">
+        {mod.concepts.map((c: any) => <ConceptBlock concept={c} />)}
+      </div>
+
+      {related.length > 0 && (
+        <section class="section" id="examples">
+          <div class="section-head">
+            <h2 class="mt-0">Worked examples for this module</h2>
+            <a href="/examples/">See all 58 →</a>
+          </div>
+          <div class="stack">
+            {related.map((e: any) => <ExampleCard example={e} />)}
+          </div>
+        </section>
+      )}
+    </div>
+  </div>
+</BaseLayout>

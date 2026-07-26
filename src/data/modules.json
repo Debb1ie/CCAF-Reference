@@ -1,0 +1,326 @@
+[
+  {
+    "id": "m0",
+    "slug": "overview",
+    "number": 0,
+    "title": "What This Exam Actually Tests",
+    "oneLiner": "Judgment, not trivia — pick the mechanism whose strength matches what the situation needs.",
+    "axisTags": ["guarantee-vs-influence", "ceremony-vs-speed", "config-location", "preserve-vs-reset-context", "root-cause-vs-symptom-patch"],
+    "concepts": [
+      {
+        "id": "exam-is-judgment",
+        "term": "Judgment over trivia",
+        "plain": "Most questions describe a short workplace situation and ask 'what's the most effective approach?' There's usually one clearly best answer and three that sound reasonable but are subtly weaker. You're not being tested on memorizing commands — you're being tested on whether you can match the right tool to the right kind of problem.",
+        "technical": "The scenario format consistently reduces to: identify what category of problem this is (a hard guarantee? a complexity question? a config-location question? a context-management question? a root-cause question?), then apply the mechanism built for that category (hook, plan mode, project vs. personal file, resume vs. fresh context, schema/description fix).",
+        "why": "Once you can name which of the five decision axes a scenario is testing, the correct answer usually becomes obvious — the wrong options are the ones solving a different axis than the one actually in play.",
+        "confidence": "per-guide",
+        "officialLinks": []
+      },
+      {
+        "id": "five-axes",
+        "term": "The five recurring decision axes",
+        "plain": "Nearly every scenario in this guide turns on one of five questions: (1) Does this have to work every time, or is it just nice-to-have? (2) Is this a tiny task or a big, tangled one? (3) Where should this setting or knowledge live? (4) Should we keep the agent's memory of this conversation, or start fresh? (5) Is the real problem the tool/instructions themselves, or just that the agent needs to try harder?",
+        "technical": "(1) Guarantee vs. influence, (2) Ceremony vs. speed, (3) Config/knowledge location, (4) Preserve vs. reset context, (5) Root cause vs. symptom patch. See the dedicated axis pages and the Cheat Sheet for the decision rule attached to each.",
+        "why": "These five axes are the compressed version of the whole guide — internalizing them is higher-leverage than memorizing all 58 examples individually.",
+        "confidence": "per-guide",
+        "officialLinks": []
+      }
+    ]
+  },
+  {
+    "id": "m1",
+    "slug": "claude-code-configuration",
+    "number": 1,
+    "title": "Claude Code Configuration",
+    "oneLiner": "Match the mechanism to the requirement: instructions influence, hooks guarantee, and every kind of knowledge has a natural home.",
+    "axisTags": ["guarantee-vs-influence", "config-location"],
+    "concepts": [
+      {
+        "id": "claude-md",
+        "term": "CLAUDE.md",
+        "plain": "Think of CLAUDE.md as standing instructions Claude reads before every task in a project. Because it's always loaded, it's the right place for durable, project-wide conventions — but every line in it costs a little bit of the model's attention budget on every single session, so it shouldn't be stuffed with things that only apply occasionally.",
+        "technical": "A CLAUDE.md file is loaded automatically into context whenever Claude Code works in that project or directory. It's the always-on layer of configuration: appropriate for durable, project-wide conventions, not occasional or directory-specific rules (which belong in nested CLAUDE.md files, slash commands, or skills instead).",
+        "why": "Always-loaded context is expensive in aggregate — reserving CLAUDE.md for genuinely durable, universally-relevant rules keeps sessions fast and keeps the model from having to sift through irrelevant guidance.",
+        "confidence": "confirmed",
+        "officialLinks": [
+          { "label": "Claude Code overview — docs.claude.com", "url": "https://docs.claude.com/en/docs/claude-code/overview" },
+          { "label": "Claude Code memory / CLAUDE.md — docs.claude.com", "url": "https://docs.claude.com/en/docs/claude-code/memory" }
+        ]
+      },
+      {
+        "id": "instructions-vs-hooks",
+        "term": "Instructions influence; hooks guarantee",
+        "plain": "Telling the model 'always do X' in a prompt or CLAUDE.md makes X more likely, but the model can still slip — it's a probabilistic system, not a light switch. A hook is real code that Claude Code runs automatically at a specific moment, so it happens every single time, with no chance of the model 'forgetting.' If something absolutely must never (or always) happen, don't write a stronger sentence — write a hook.",
+        "technical": "Instructions (system prompt, CLAUDE.md, inline emphasis like 'IMPORTANT'/'MUST') are advisory: they shift probability but never reach 100%. A hook is deterministic code Claude Code executes at a defined lifecycle point (before/after a tool call, or at Stop), independent of model judgment. Emphatic wording is not a substitute for a hook when the requirement is a hard guarantee.",
+        "why": "This is called out as the single most important idea in the whole guide: guarantees have to live outside the model, in code, because the model itself is probabilistic and can't offer a 100% guarantee no matter how it's prompted.",
+        "confidence": "confirmed",
+        "officialLinks": [
+          { "label": "Claude Code hooks — docs.claude.com", "url": "https://docs.claude.com/en/docs/claude-code/hooks" }
+        ]
+      },
+      {
+        "id": "hook-family",
+        "term": "The hook family (PreToolUse, PostToolUse, Stop, permissions)",
+        "plain": "There are a few different checkpoints where a hook can run. A PreToolUse hook is like a guard checking IDs before someone walks through a door — it runs before a tool call and can block it outright (e.g., 'never let Claude edit the migrations folder'). A PostToolUse hook runs right after a tool call, like a cleanup crew (e.g., 'auto-format every file that was just edited'). A Stop hook runs when the agent thinks it's done, as a final check. permissions.deny rules are the bluntest tool of all — they just forbid an action outright, no code required.",
+        "technical": "PreToolUse hooks run before a tool call and can block/modify it. PostToolUse hooks run after a tool call completes (e.g., invoking a formatter). Stop hooks fire when the agent attempts to end its turn. permissions.deny entries in settings are a declarative allow/deny list, the simplest and bluntest guarantee mechanism, requiring no custom hook code.",
+        "why": "Different points in the lifecycle call for different hooks — matching hook type to the moment you need to intervene (before an action, after an action, at completion) is itself part of the judgment being tested.",
+        "confidence": "confirmed",
+        "officialLinks": [
+          { "label": "Claude Code hooks reference — docs.claude.com", "url": "https://docs.claude.com/en/docs/claude-code/hooks" },
+          { "label": "Claude Code settings & permissions — docs.claude.com", "url": "https://docs.claude.com/en/docs/claude-code/settings" }
+        ]
+      },
+      {
+        "id": "config-homes",
+        "term": "Where each kind of knowledge belongs",
+        "plain": "Different kinds of guidance have a natural home. Something everyone on the team should always see → a shared project file. Something only you use → a file in your own home directory. Something Claude should always know → CLAUDE.md. Something you only need occasionally → a slash command or a skill, invoked on demand. A couple of concrete example files for a one-off task → just reference them directly in your prompt instead of writing them into permanent config.",
+        "technical": "Always-on convention → CLAUDE.md. Directory-specific rules → a CLAUDE.md nested inside that subdirectory (loads only when working there). Occasional, invokable workflow → a /slash-command or a project skill at .claude/skills/<name>/SKILL.md. Concrete exemplar files for a one-off task → @file references in the prompt, not permanent config. Shared vs. personal MCP servers → project .mcp.json (checked into version control, team-wide) vs. ~/.claude.json (personal, machine-local).",
+        "why": "Putting knowledge in the wrong home either leaks it to people who shouldn't see it (private experiment in a shared file), hides it from people who need it (shared tool in a private file), or silently taxes every session with irrelevant context (a one-off pattern baked into CLAUDE.md forever).",
+        "confidence": "confirmed",
+        "officialLinks": [
+          { "label": "Claude Code settings — docs.claude.com", "url": "https://docs.claude.com/en/docs/claude-code/settings" },
+          { "label": "Claude Code MCP — docs.claude.com", "url": "https://docs.claude.com/en/docs/claude-code/mcp" }
+        ]
+      },
+      {
+        "id": "commands-skills-subagents",
+        "term": "Slash commands vs. skills vs. subagents",
+        "plain": "A slash command is a saved snippet of instructions you can pull up on demand, like a reusable checklist. A skill is a more substantial, self-contained workflow file that the whole team shares and improves over time via version control. A subagent is a completely separate assistant with its own clean memory — reach for one when a task is big enough to deserve its own isolated workspace, not just to hold a checklist.",
+        "technical": "A slash command injects a saved instruction block on invocation — lightweight, prompt-shaped. A skill is a version-controlled, team-shared workflow file (SKILL.md) with more structure, meant to evolve over time. A subagent (Agent/Task tool) is a separate assistant instance with an independent context window — appropriate for isolation and delegation, not merely for storing reusable text.",
+        "why": "Reaching for a subagent when a slash command would do adds unnecessary overhead (spinning up a whole isolated context for a simple checklist); reaching for a slash command when a skill is warranted means the workflow won't be versioned or easily co-maintained by a team.",
+        "confidence": "confirmed",
+        "guideNote": "The guide frames slash commands as simple 'saved snippets' — in practice a slash command can carry a full, structured workflow definition, not just a short checklist, so the size distinction from skills is softer than the guide implies.",
+        "officialLinks": [
+          { "label": "Claude Code slash commands — docs.claude.com", "url": "https://docs.claude.com/en/docs/claude-code/slash-commands" },
+          { "label": "Claude Code subagents — docs.claude.com", "url": "https://docs.claude.com/en/docs/claude-code/sub-agents" }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "m2",
+    "slug": "working-with-the-agent",
+    "number": 2,
+    "title": "Working with the Agent",
+    "oneLiner": "Match ceremony to complexity, iterate with concrete targets, and manage context as the limited resource it is.",
+    "axisTags": ["ceremony-vs-speed", "preserve-vs-reset-context"],
+    "concepts": [
+      {
+        "id": "ceremony-to-complexity",
+        "term": "Match ceremony to complexity",
+        "plain": "For a tiny, obvious change — add one if-check — just make the change directly; planning first would waste more time than it saves. For a large, tangled, breaking change spread across dozens of files, use plan mode so the agent maps out the work and you can review the approach before anything gets touched. For a genuine fork in the road with real trade-offs (three different architectures, each with pros and cons), use plan mode to lay out the options and let a person pick — that kind of decision should be made by people, not silently by the model.",
+        "technical": "Trivial, local, unambiguous change → direct execution. Large, interdependent, or breaking change → plan mode to map affected paths and produce a reviewable strategy before implementation. Architectural fork with real trade-offs and organizational impact → plan mode to present options for explicit human approval, rather than letting the agent silently choose a direction.",
+        "why": "Ceremony has a cost (time, tokens, review overhead) and skipping it has a cost (risk, rework, hidden decisions) — the skill is recognizing which cost dominates for a given task.",
+        "confidence": "per-guide",
+        "officialLinks": [
+          { "label": "Claude Code plan mode — docs.claude.com", "url": "https://docs.claude.com/en/docs/claude-code/common-workflows" }
+        ]
+      },
+      {
+        "id": "concrete-iteration",
+        "term": "Iterate with concrete, verifiable targets",
+        "plain": "Saying 'think harder about edge cases' gives Claude nothing solid to aim at. Giving a specific example — 'here's an input, here's the output I expect' — defines success in a way that can't be argued with, and doubles as a check you can rerun later. When requirements are precise and testable (an algorithm with defined edge cases), write the tests first and let failing tests drive each round of changes. When several problems are tangled together, fix them one at a time and check after each fix, so you always know what caused what.",
+        "technical": "Vague feedback produces vague results; a concrete input/expected-output example defines success unambiguously and becomes a regression check. For precise, verifiable requirements, write the test suite first and let failing tests drive iteration. When issues interact, fix them sequentially with verification after each step, rather than changing everything at once and losing the ability to attribute cause and effect.",
+        "why": "Ambiguous feedback and simultaneous multi-issue changes both destroy your ability to tell whether a given change helped, hurt, or did nothing — concrete targets and sequential fixes preserve that signal.",
+        "confidence": "per-guide",
+        "officialLinks": []
+      },
+      {
+        "id": "interview-for-unknowns",
+        "term": "When you don't know the requirements, get interviewed",
+        "plain": "If you're new to a topic, the scariest gaps are the ones you don't even know to ask about. Instead of guessing, ask Claude to interview you about the thing you're building — it will surface considerations (like 'what happens when the cache and the database disagree?') that you'd otherwise only discover after something breaks in production.",
+        "technical": "For unfamiliar problem domains, request that the agent interview the user before implementation, surfacing considerations such as invalidation strategy, failure modes, and consistency guarantees — converting unknown-unknowns into an explicit, reviewable list of decisions before any code is written.",
+        "why": "You can only write down requirements for gaps you already recognize; interviewing exists specifically to expose the gaps a newcomer can't yet name.",
+        "confidence": "per-guide",
+        "officialLinks": []
+      },
+      {
+        "id": "context-degradation",
+        "term": "Context is a limited, degrading resource",
+        "plain": "The model's working memory fills up over a long session. A warning sign: it starts talking about 'typical patterns' in general instead of the specific files and classes it actually found earlier — a sign the useful details are getting crowded out. The fix is to write a summary of what's been learned, then continue in a fresh session (or a subagent) seeded with that summary, rather than trying to power through in an already-crowded context.",
+        "technical": "As context fills, response quality degrades — a tell is the agent falling back to generic patterns instead of citing the specific classes/files it previously discovered. Mitigations: summarize hard-won findings and continue in a fresh (sub)agent seeded with the summary; delegate narrow deep-dives to subagents so the main agent stays high-level; and explore large subsystems structure-first (imports, base classes) rather than reading exhaustively.",
+        "why": "A degraded context doesn't just get slower, it gets less accurate — recognizing the 'generic pattern' tell early prevents acting on confidently-wrong output.",
+        "confidence": "per-guide",
+        "officialLinks": []
+      },
+      {
+        "id": "sessions-continue-resume-fork",
+        "term": "Sessions: continue, resume, fork",
+        "plain": "--continue picks up wherever you last left off, on whatever was the most recent conversation. --resume <name> lets you jump back into one specific named conversation, even if you've had others since. Forking a session branches it into two independent copies that both remember everything up to that point but then develop separately — perfect for trying two different approaches side-by-side without them interfering with each other.",
+        "technical": "--continue resumes the most recent session. --resume <name/id> targets a specific session by name/identifier. A session-fork operation branches an existing session's accumulated context into two independent continuations, letting each develop separately for comparison. When resuming into an environment where files changed underneath you, keep the existing context and explicitly name the specific files that changed for a targeted re-read, rather than discarding everything or re-reading blind.",
+        "why": "Each option trades off differently between continuity and precision — picking the wrong one either loses valuable accumulated context or drags in the wrong (stale, or simply irrelevant) conversation.",
+        "confidence": "needs-verification",
+        "guideNote": "--continue and --resume <name> are confirmed CLI session flags. 'fork_session' as an exact name is unconfirmed for the Claude Code CLI — official docs describe branching a session into an independent continuation (surfaced as a session-branch feature), and the Claude Agent SDK exposes a session-forking option under its own API. Treat 'fork_session' here as descriptive of the capability, not a guaranteed exact flag/function name — check current docs before relying on the literal syntax.",
+        "officialLinks": [
+          { "label": "Claude Code CLI reference — docs.claude.com", "url": "https://docs.claude.com/en/docs/claude-code/cli-reference" },
+          { "label": "Claude Code sessions — docs.claude.com", "url": "https://docs.claude.com/en/docs/claude-code/sessions" }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "m3",
+    "slug": "mcp-and-tool-design",
+    "number": 3,
+    "title": "MCP and Tool Design",
+    "oneLiner": "Agents pick tools from descriptions, fail well when errors are structured, and fabricate less when a tool's inputs are clearly sourced.",
+    "axisTags": ["root-cause-vs-symptom-patch"],
+    "concepts": [
+      {
+        "id": "mcp-overview",
+        "term": "MCP in one paragraph",
+        "plain": "MCP (Model Context Protocol) is a standard way to plug outside systems into an AI agent. One MCP server can offer three different kinds of things: tools the model can actively call to take an action (like 'process this refund'), resources you manually attach with an @-mention (data, not actions), and prompts — saved templates you invoke yourself, the same way you'd invoke a slash command. Knowing which of the three a question is really about is often the whole answer.",
+        "technical": "An MCP server can expose tools (model-callable actions), resources (@-mentionable data attachments), and prompts (user-invoked templates surfaced in Claude Code as slash commands, e.g. /mcp__servername__promptname, with arguments passed after the command name).",
+        "why": "The three primitives serve genuinely different purposes (agent-initiated action vs. user-attached data vs. user-invoked template) — conflating them leads to picking a mechanism that technically can't do what's needed (e.g. expecting a 'resource' to be auto-invoked like a tool).",
+        "confidence": "confirmed",
+        "officialLinks": [
+          { "label": "Model Context Protocol overview — modelcontextprotocol.io", "url": "https://modelcontextprotocol.io" },
+          { "label": "Claude Code MCP — docs.claude.com", "url": "https://docs.claude.com/en/docs/claude-code/mcp" }
+        ]
+      },
+      {
+        "id": "tool-descriptions",
+        "term": "Tools are chosen by their descriptions",
+        "plain": "The model decides which tool to use mostly by reading each tool's description, the same way you'd pick a document off a shelf by reading its label. If the model keeps grabbing the wrong tool, the usual fix isn't scolding it — it's that the label (description) is vague or under-sells what the tool actually does. If two tools do overlapping things, the cleanest fix is often to merge them into one tool with a parameter, so there's no longer a choice to get wrong.",
+        "technical": "Tool selection is driven substantially by the tool's description field. Vague descriptions cause the model to default to a more thoroughly-described competing tool. The structural fix for two semantically overlapping tools is consolidation into a single tool with a discriminating parameter, removing the ambiguous choice rather than just wording around it.",
+        "why": "Fixing wording is cheap and immediate; fixing the underlying overlap (consolidation) is what prevents the same misselection from recurring as more tools get added.",
+        "confidence": "confirmed",
+        "officialLinks": [
+          { "label": "Tool use — docs.claude.com", "url": "https://docs.claude.com/en/docs/build-with-claude/tool-use/overview" }
+        ]
+      },
+      {
+        "id": "structured-errors",
+        "term": "Give the agent structured, instructive errors",
+        "plain": "A generic 'Operation failed' message leaves the agent guessing, so it tends to either give up too fast, retry pointlessly, or ask the user something unhelpful. A much better error tells the agent what kind of problem this is (temporary glitch? bad input? not allowed?), whether trying again is even worth it, and ideally what to try instead — e.g. 'Order not found — try searching by phone number.'",
+        "technical": "Return structured error metadata: a category (transient / validation / permission), a retryable boolean, and a short cause. Anthropic's documented recommendation goes further: write instructive, type-specific messages describing what went wrong and what to try next, not just a category flag.",
+        "why": "Structured, instructive errors let the agent choose the right recovery deterministically instead of guessing — this is explicitly called out as Anthropic's documented best practice for tool design.",
+        "confidence": "confirmed",
+        "officialLinks": [
+          { "label": "Tool use best practices — docs.claude.com", "url": "https://docs.claude.com/en/docs/build-with-claude/tool-use/overview" }
+        ]
+      },
+      {
+        "id": "fabricated-arguments",
+        "term": "Preventing fabricated tool arguments",
+        "plain": "If the agent invents a fake ID instead of looking one up first, the real problem is usually that nothing ever told it where that value is supposed to come from. Spelling it out directly in the tool's description — 'this ID must come from a prior lookup call, never assumed' — fixes the behavior at the source instead of patching it after the fact.",
+        "technical": "Fabricated parameters typically trace back to a tool description that doesn't state the parameter's required provenance. The fix is to explicitly document the dependency (e.g., 'order_id must be obtained from a prior lookup_order call and must never be assumed') so the model is directed to call the prerequisite tool first.",
+        "why": "This is another instance of the 'fix the root cause, not the symptom' pattern — validating or rejecting the fabricated value after the fact treats the symptom, while documenting provenance in the description prevents the fabrication from happening at all.",
+        "confidence": "per-guide",
+        "officialLinks": [
+          { "label": "Tool use — docs.claude.com", "url": "https://docs.claude.com/en/docs/build-with-claude/tool-use/overview" }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "m4",
+    "slug": "agentic-loops-and-the-sdk",
+    "number": 4,
+    "title": "Agentic Loops and the SDK",
+    "oneLiner": "The loop runs on stop_reason, the model has no memory of its own, and hard guarantees live in the code wrapped around it.",
+    "axisTags": ["guarantee-vs-influence"],
+    "concepts": [
+      {
+        "id": "stop-reason-loop",
+        "term": "The loop is driven by stop_reason",
+        "plain": "An agent works in a loop: you send a message, the model replies, you carry out whatever it asked for, and you send the result back. The API tells you what to do next through a field called stop_reason. As long as it says the model wants to use a tool, you run that tool and loop again. Once it says the model is finished, you stop. A hard cap on the number of turns is just a safety net in case something goes wrong — it isn't how the loop is supposed to normally end.",
+        "technical": "stop_reason == 'tool_use' means the model wants to call a tool — execute it, append the tool_result, and continue the loop. stop_reason == 'end_turn' (or another terminal value) means the model is done and the loop should exit. A max-turns cap is a safety backstop, not the primary control signal.",
+        "why": "Treating a turn cap as the main stop condition (rather than a backstop) will either cut the agent off mid-task or let it run needlessly long when it already signaled completion via stop_reason.",
+        "confidence": "confirmed",
+        "officialLinks": [
+          { "label": "Messages API — stop_reason — docs.claude.com", "url": "https://docs.claude.com/en/api/messages" },
+          { "label": "Tool use overview — docs.claude.com", "url": "https://docs.claude.com/en/docs/build-with-claude/tool-use/overview" }
+        ]
+      },
+      {
+        "id": "stateless-model",
+        "term": "The model is stateless — you carry the memory",
+        "plain": "The model remembers nothing between one request and the next except whatever conversation history you resend it. If an agent seems to 'forget' something it was told earlier, the near-certain explanation is that those earlier messages simply weren't included in the latest request — there's no hidden memory to go configure somewhere.",
+        "technical": "The API is stateless: the model has access only to the message history included in the current request. Apparent memory loss traces to conversation history not being resent, not to a missing 'remember this' instruction or a memory-length setting.",
+        "why": "This reframes a whole category of 'the agent forgot' bugs as a plumbing problem (what's actually being sent in the request) rather than a prompting problem (what the agent was told to remember).",
+        "confidence": "confirmed",
+        "officialLinks": [
+          { "label": "Messages API — docs.claude.com", "url": "https://docs.claude.com/en/api/messages" }
+        ]
+      },
+      {
+        "id": "guarantees-outside-model",
+        "term": "Guarantees live outside the model",
+        "plain": "Because the model is inherently probabilistic, any rule that absolutely must hold has to be enforced by the code around it, not by asking nicely. Want every conversation to end in either a resolution or a clean handoff to a person? Wrap the loop in code that checks the final state and force-escalates if neither happened. Want refunds over a certain amount to always go to a human? Use a hook that intercepts that specific tool call. Want a particular tool to always run first? Force it directly rather than hoping the model picks it.",
+        "technical": "Hard guarantees are enforced in orchestration code, not the model's reasoning: wrap the loop in code that inspects the final state and force-escalates when the outcome isn't 'resolved or escalated'; use a hook to intercept and gate compliance-critical tool calls (e.g., refunds above a threshold); force a required first step via tool_choice rather than relying on the model to sequence correctly.",
+        "why": "This is the Module 4 restatement of the guarantee-vs-influence axis, specifically applied to agentic loops and API-level guarantees rather than Claude Code hooks.",
+        "confidence": "confirmed",
+        "officialLinks": [
+          { "label": "Tool use — tool_choice — docs.claude.com", "url": "https://docs.claude.com/en/docs/build-with-claude/tool-use/overview" }
+        ]
+      },
+      {
+        "id": "reasoning-and-escalation",
+        "term": "Reasoning over results, and escalating well",
+        "plain": "Between tool calls, the agent looks at what came back and decides what to do next — it's not following a rigid, pre-drawn decision tree. When it does need to hand a problem to a person, it should package up a clear summary (who the customer is, what the order was, what the issue is) so the human can act immediately instead of re-investigating from scratch. And it should escalate for real reasons — the customer explicitly asked, the situation needs authority the agent doesn't have, or it's genuinely stuck — not because of a crude proxy like a sentiment score or a fixed number of failures.",
+        "technical": "Tool results are appended to the conversation and the model reasons over them to select the next action, rather than following a hard-coded decision tree. Escalations should include a structured handoff summary (customer, order, issue) and should trigger on genuine judgment-based conditions (explicit request, policy exception, real impasse) rather than rigid proxies like sentiment thresholds or fixed failure counts.",
+        "why": "Proxies like 'three failed calls' or a sentiment score both over- and under-escalate relative to what actually warrants a human — judgment-based criteria track the real thing you care about.",
+        "confidence": "per-guide",
+        "officialLinks": []
+      }
+    ]
+  },
+  {
+    "id": "m5",
+    "slug": "structured-data-extraction",
+    "number": 5,
+    "title": "Structured Data Extraction",
+    "oneLiner": "Enforce structure with a schema, stop fabrication at its source, model the real world honestly, and review by risk.",
+    "axisTags": ["root-cause-vs-symptom-patch"],
+    "concepts": [
+      {
+        "id": "tool-schema-extraction",
+        "term": "Use a tool/function schema, not prompt-and-parse",
+        "plain": "If output needs to strictly match a given structure, the reliable way to get it is to define a 'tool' whose input fields are exactly your target structure, and read back the structured result — the model's own tool-calling mechanism enforces the types and required fields for you. Just asking nicely for 'valid JSON' in the prompt is only ever advisory, and it will occasionally produce broken output; trying to regex-parse free text is even more fragile.",
+        "technical": "Define a tool/function whose input schema is the target data structure; read the resulting tool_use input rather than parsing free text. Types and required fields are enforced by the tool-use mechanism itself, by construction. Prompt-only instructions to 'output valid JSON' are advisory and can still produce non-conformant output; regex-parsing free text is brittle.",
+        "why": "This turns a probabilistic formatting request into a structurally-enforced one — the same guarantee-vs-influence logic as hooks, just applied to output shape instead of behavior.",
+        "confidence": "confirmed",
+        "officialLinks": [
+          { "label": "Tool use for structured output — docs.claude.com", "url": "https://docs.claude.com/en/docs/build-with-claude/tool-use/overview" }
+        ]
+      },
+      {
+        "id": "stop-fabrication",
+        "term": "Stop the model from fabricating",
+        "plain": "Models invent plausible-sounding values when a field is marked as required but the information just isn't in the source document. The fixes, roughly from most-direct to least: make the field genuinely optional so it's allowed to be skipped; explicitly say 'return null if this isn't stated'; and for a specific recurring quirk (like informal recipe measurements), show a couple of examples of exactly how you want it handled. Retrying the request over and over only helps with formatting mistakes — it can never invent data that was never there to begin with.",
+        "technical": "In order of directness: make genuinely-optional fields optional in the schema; explicitly instruct 'return null if not stated'; for recurring domain-specific quirks, provide few-shot examples of the exact desired handling. Retries resolve formatting failures only — they cannot conjure information absent from the source.",
+        "why": "A required field forces an answer; making it optional removes the pressure that causes fabrication in the first place, which is more reliable than trying to catch fabricated values after the fact.",
+        "confidence": "per-guide",
+        "officialLinks": []
+      },
+      {
+        "id": "model-real-world-change",
+        "term": "Model the real world (amendments, totals)",
+        "plain": "Sometimes a value genuinely changes over time — a contract amendment overriding the original term — and forcing the extraction into a single answer throws away real information. Instead, design the schema to hold multiple values with the date each one took effect. Similarly, when numbers are supposed to add up (invoice line items vs. a stated grand total), capture both the computed sum and the stated total and flag it for a human when they disagree — never silently 'fix' financial figures yourself.",
+        "technical": "When a value legitimately changes (e.g., contract amendments), the schema should capture multiple values with source location and effective dates rather than forcing a single answer. When values must reconcile (line items vs. stated total), capture both the computed and stated values and flag mismatches for human review rather than silently auto-correcting.",
+        "why": "Flattening a genuinely historical or reconciliation-requiring value into one number destroys information a downstream human or system may need — the schema should mirror the domain's real shape, not a simplified fiction of it.",
+        "confidence": "per-guide",
+        "officialLinks": []
+      },
+      {
+        "id": "risk-based-review",
+        "term": "Human review should follow risk, and be measured",
+        "plain": "If reviewers can only look at a small slice of output, spend that slice on the cases most likely to be wrong — low-confidence extractions and ambiguous or contradictory source material — not a random sample. And before trusting a 'high confidence' bucket to run unreviewed, check accuracy broken down by document type and field, not just as one big average number, because an overall-good number can hide specific weak spots. To keep catching rare errors in the stuff you've already decided to trust, run an ongoing stratified random sample as a standing audit.",
+        "technical": "With limited reviewer capacity, route low-confidence and ambiguous/contradictory cases for review, not a random sample. Before automating high-confidence cases, verify accuracy per document type and per field — an aggregate accuracy number can mask weak segments. To catch and measure rare high-confidence errors over time, use stratified random sampling as an ongoing audit, distinct from the risk-based routing used for day-to-day review.",
+        "why": "Risk-based routing and stratified sampling solve two different problems — routing maximizes value from scarce day-to-day review capacity, while sampling is what lets you detect and measure drift in the cases you've already decided not to routinely review.",
+        "confidence": "per-guide",
+        "officialLinks": []
+      },
+      {
+        "id": "retries-fix-formatting",
+        "term": "Retries fix formatting, never missing data",
+        "plain": "If a validation error comes back because a value is the wrong shape (a string instead of a number, a nested object instead of a flat list), feeding that specific error back to the model and asking it to retry usually fixes it in a try or two. But if the actual information was simply never present in the source document, no amount of retrying will make it appear — that's a data problem, not a formatting problem, and needs a different fix (e.g., an optional field or a null).",
+        "technical": "Retry-with-error-feedback effectively resolves reformatting failures (wrong type, wrong nesting, wrong date format) because the underlying data exists and simply needs reshaping. It cannot resolve failures where the required information does not exist anywhere in the input — no retry count fixes a missing-source-data problem.",
+        "why": "Distinguishing 'the data exists but is misshapen' from 'the data was never provided' determines whether retrying is the right lever at all, versus needing a schema or instruction change instead.",
+        "confidence": "per-guide",
+        "officialLinks": []
+      }
+    ]
+  }
+]

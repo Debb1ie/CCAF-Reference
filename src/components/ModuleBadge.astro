@@ -1,0 +1,12 @@
+---
+import { getModule } from "../lib/content.js";
+
+interface Props {
+  id: string;
+}
+const { id } = Astro.props as Props;
+const mod = getModule(id);
+if (!mod) throw new Error(`ModuleBadge: unknown module id "${id}"`);
+---
+
+<a href={`/concepts/${mod.slug}/`} class="badge badge-module">Module {mod.number} · {mod.title}</a>

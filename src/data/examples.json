@@ -1,0 +1,815 @@
+[
+  {
+    "id": "ex01", "number": 1, "mergedNumbers": [1],
+    "title": "MCP Server Scopes",
+    "moduleId": "m1", "axisTags": ["config-location"], "conceptTags": ["mcp-json", "user-claude-json", "mcp"],
+    "situation": "A shared venue-lookup MCP server should be available to the whole team; a personal experimental playlist server should be visible only to you.",
+    "approach": "Put the shared venue server in the project-level .mcp.json, and the personal playlist server in your own ~/.claude.json.",
+    "why": "Project-level .mcp.json lives in the repository and is shared with everyone who checks it out, so the team-wide server belongs there. ~/.claude.json lives in your home directory and is private to you, so the experimental server belongs there. Each server ends up matching who should actually see it.",
+    "weakerAlternatives": [
+      { "approach": "Put both servers in your local ~/.claude.json.", "reason": "Teammates never receive the shared venue server." },
+      { "approach": "Put the venue server in ~/.claude.json and the playlist server in .mcp.json.", "reason": "This is backwards: the private experiment becomes team-visible, and the shared tool becomes invisible to everyone else." },
+      { "approach": "Put both servers in the project-level .mcp.json.", "reason": "Your private experiment gets exposed to the whole team." }
+    ],
+    "takeaway": "Shared config → project file (.mcp.json). Personal config → home file (~/.claude.json). Match scope to audience."
+  },
+  {
+    "id": "ex02", "number": 2, "mergedNumbers": [2],
+    "title": "Deterministic Enforcement vs. Instructions",
+    "moduleId": "m1", "axisTags": ["guarantee-vs-influence"], "conceptTags": ["hook", "posttooluse-hook", "claude-md"],
+    "situation": "CLAUDE.md says 'use 4-space indent and run Prettier,' but about 30% of generated files are still mis-formatted. Adding IMPORTANT/MUST language only cuts that to about 15%.",
+    "approach": "Add a PostToolUse hook (matching Edit/Write) that automatically runs Prettier on every file Claude modifies.",
+    "why": "Formatting is a mechanical, deterministic task. A PostToolUse hook runs real code every time a file is edited or written, so formatting is applied 100% of the time regardless of what the model remembered. Deterministic problems deserve deterministic tools, not stronger wording.",
+    "weakerAlternatives": [
+      { "approach": "A Stop hook with a prompt-based check asking Claude to fix violations.", "reason": "Still relies on the model's judgment to detect and fix issues — probabilistic, so violations slip through." },
+      { "approach": "Split rules into path-scoped rule files.", "reason": "Still instructions the model may or may not follow; organizes guidance without enforcing it." },
+      { "approach": "Extract the rules into a dedicated file with more examples.", "reason": "More examples and emphasis is the same probabilistic approach that already plateaued around 15% failure." }
+    ],
+    "takeaway": "If a rule must hold 100% of the time, enforce it with a hook, not with instructions. Instructions influence; hooks guarantee."
+  },
+  {
+    "id": "ex03", "number": 3, "mergedNumbers": [3],
+    "title": "@-References for One-Off Pattern Matching",
+    "moduleId": "m1", "axisTags": ["config-location"], "conceptTags": ["claude-md"],
+    "situation": "A new payment module should mirror patterns already used in three existing files. It's a one-off task, and the patterns are already clear in the code itself.",
+    "approach": "Use @ references to pull the three existing modules directly into the prompt.",
+    "why": "@file references bring the exact code into context, so Claude sees the real patterns rather than a paraphrase of them. Because this is a one-off, there's no reason to pay the ongoing cost of documenting it project-wide — concrete, immediate examples are enough.",
+    "weakerAlternatives": [
+      { "approach": "Ask Claude to explore the codebase to find the patterns first.", "reason": "Costs time and tokens and risks finding the wrong files, when the right files are already known." },
+      { "approach": "Add each pattern to CLAUDE.md as a project convention.", "reason": "CLAUDE.md loads into every session forever — overkill for a one-off, and it bloats context permanently." },
+      { "approach": "Describe the patterns in natural language in the prompt.", "reason": "Lossy — re-describing code in prose when Claude could just read the real thing directly." }
+    ],
+    "takeaway": "When you already know the exemplar files, @-reference them directly. Reserve CLAUDE.md for durable, project-wide conventions."
+  },
+  {
+    "id": "ex04", "number": 4, "mergedNumbers": [4],
+    "title": "Interview-Style Planning for Unknowns",
+    "moduleId": "m2", "axisTags": ["ceremony-vs-speed"], "conceptTags": ["plan-mode"],
+    "situation": "You want Redis caching with a 5-minute TTL on a product endpoint, but you're new to production caching and unsure what else a robust implementation needs.",
+    "approach": "Ask Claude to interview you first, surfacing invalidation strategy, caching layers, consistency guarantees, and failure modes before anything is built.",
+    "why": "You don't know what you don't know. Interviewing surfaces considerations you'd otherwise miss — cache invalidation, layering, consistency, failure modes — converting unknown-unknowns into explicit decisions before code is written.",
+    "weakerAlternatives": [
+      { "approach": "Use plan mode to analyze the endpoint, then give requirements after Claude explains the code.", "reason": "Analyzing existing code doesn't teach you the caching considerations you're actually missing." },
+      { "approach": "Write a spec with TBD markers and let Claude propose solutions per TBD.", "reason": "You can only write TBDs for gaps you already recognize — the dangerous gaps are the ones you can't name." },
+      { "approach": "Make a minimal request now, add features via follow-ups as problems surface.", "reason": "Discovering requirements through production failures is the slowest, riskiest path for something you don't understand yet." }
+    ],
+    "takeaway": "When you're new to a topic, have Claude interview you to expose hidden requirements before building."
+  },
+  {
+    "id": "ex05", "number": 5, "mergedNumbers": [5],
+    "title": "Direct Execution for Trivial Changes",
+    "moduleId": "m2", "axisTags": ["ceremony-vs-speed"], "conceptTags": ["plan-mode"],
+    "situation": "Add a date-validation check (event dates must be in the future) — a single conditional in one function in one file.",
+    "approach": "Just make the change directly.",
+    "why": "The change is tiny, local, and unambiguous. Direct execution is the right amount of ceremony; planning modes and extended reasoning are for complex, multi-file, or uncertain work, and using them here just adds overhead.",
+    "weakerAlternatives": [
+      { "approach": "Enter plan mode first for a detailed strategy.", "reason": "Overkill for a single-line conditional." },
+      { "approach": "Enable extended thinking to reason thoroughly.", "reason": "Wastes effort on genuinely trivial logic." },
+      { "approach": "Use plan mode to analyze impact on the wider reservation flow.", "reason": "There's no meaningful cross-flow impact to analyze for a self-contained check." }
+    ],
+    "takeaway": "Match ceremony to complexity. Trivial, local, clear changes → just do them directly."
+  },
+  {
+    "id": "ex06", "number": 6, "mergedNumbers": [6],
+    "title": "Concrete Test Cases Beat Vague Feedback",
+    "moduleId": "m2", "axisTags": ["ceremony-vs-speed"], "conceptTags": [],
+    "situation": "A migration script mishandles null values in optional fields, and needs a fix.",
+    "approach": "Provide a concrete test case — an example null input plus the expected output — and ask Claude to fix it against that target.",
+    "why": "A concrete input/expected-output example defines success unambiguously and lets Claude make a targeted fix. It also becomes a regression check you can rerun to confirm the fix holds.",
+    "weakerAlternatives": [
+      { "approach": "Add 'think harder about edge cases' and request a full rewrite.", "reason": "Vague feedback plus a rewrite discards working code and doesn't specify the correct null behavior." },
+      { "approach": "Fix the null handling yourself, then continue.", "reason": "Doesn't teach the model the pattern and loses the benefit of iterating together." },
+      { "approach": "Describe the null problem and ask for a full regeneration.", "reason": "Risky and wasteful when a small, well-specified fix would do." }
+    ],
+    "takeaway": "Show, don't tell: a failing test case with expected output pinpoints the fix and guards against regressions."
+  },
+  {
+    "id": "ex07", "number": 7, "mergedNumbers": [7],
+    "title": "Right Mechanism for Each Requirement Type",
+    "moduleId": "m1", "axisTags": ["guarantee-vs-influence"], "conceptTags": ["permissions-deny", "claude-md", "posttooluse-hook"],
+    "situation": "CLAUDE.md contains three rules: never edit the migrations folder, prefer a custom logger over console.log, and always Prettier-format TypeScript after edits. Claude edited a migration file anyway.",
+    "approach": "Use permissions.deny for the migrations folder, keep the logging preference as a CLAUDE.md instruction, and use a PostToolUse hook for Prettier — a different mechanism for each requirement type.",
+    "why": "Each requirement has a different nature. A hard prohibition needs a permissions.deny rule that physically blocks the action. A soft preference is genuinely advisory and belongs in CLAUDE.md. A mechanical guarantee belongs in a PostToolUse hook. Matching mechanism to requirement type is the core skill being tested here.",
+    "weakerAlternatives": [
+      { "approach": "Rewrite all three rules in CLAUDE.md with stronger language and examples.", "reason": "Stronger wording is still probabilistic — it can't guarantee migration files are never touched." },
+      { "approach": "Use hooks for all three rules.", "reason": "Using a hook for the soft logging preference is over-engineering; a preference doesn't need a code gate." },
+      { "approach": "Move all three into path-scoped rule files.", "reason": "Still model-followed guidance, so the absolute prohibition still wouldn't be guaranteed." }
+    ],
+    "takeaway": "Absolute block → permissions.deny. Soft preference → CLAUDE.md. Mechanical guarantee → hook. Don't use one tool for all three."
+  },
+  {
+    "id": "ex08", "number": 8, "mergedNumbers": [8],
+    "title": "Plan Mode for Large, Interdependent Migrations",
+    "moduleId": "m2", "axisTags": ["ceremony-vs-speed"], "conceptTags": ["plan-mode"],
+    "situation": "Upgrading an auth library across a major version with breaking changes (callbacks becoming promises, a restructured type, removed methods), used across 45 files in multiple modules.",
+    "approach": "Use plan mode: explore usage, map affected paths, and create a migration strategy before touching any code.",
+    "why": "This is a large, high-risk, interdependent change. Plan mode lets Claude map where and how the library is used and produce a reviewable strategy before implementation, so mistakes get caught on paper rather than in production.",
+    "weakerAlternatives": [
+      { "approach": "Build a custom slash command and run it on each file without exploring first.", "reason": "A blind command can't handle usage patterns it never inspected." },
+      { "approach": "Paste the breaking changes and direct-execute across all 45 files.", "reason": "Direct-executing 45 interdependent files at once is error-prone with no plan to review." },
+      { "approach": "Bump the version, run tests, and fix each failure as it appears.", "reason": "Test-driven fixing only catches what tests cover; silent breakages in untested paths slip through." }
+    ],
+    "takeaway": "Large, interdependent, breaking-change work → plan and map first, implement second."
+  },
+  {
+    "id": "ex09", "number": 9, "mergedNumbers": [9, 10],
+    "title": "MCP Prompts Surface as Slash Commands",
+    "moduleId": "m3", "axisTags": ["root-cause-vs-symptom-patch"], "conceptTags": ["mcp-prompt", "mcp-tool", "mcp-resource"],
+    "situation": "A custom MCP server exposes MCP prompts (like a deploy checklist and an incident-response template) plus tools. How do those prompts become usable inside Claude Code?",
+    "approach": "They appear as slash commands in the form /mcp__servername__promptname, with arguments passed after the command name.",
+    "why": "MCP prompts are user-invoked templates. Surfacing them as slash commands keeps them explicit and user-triggered — distinct from tools, which the model calls on its own, and resources, which are attached via @-mention.",
+    "weakerAlternatives": [
+      { "approach": "Added to the tool registry and invoked automatically by the model.", "reason": "That describes MCP tools, not prompts — prompts are invoked by the user, not auto-called by the model." },
+      { "approach": "Auto-prepended to every conversation as system context.", "reason": "Prompts aren't silently injected into every conversation." },
+      { "approach": "Surfaced as @-mentionable resources attached when referenced.", "reason": "That describes MCP resources, not prompts." }
+    ],
+    "takeaway": "MCP has three surfaces: tools (the model calls them), resources (you @-mention them), prompts (you invoke them as slash commands). (This example merges two duplicate entries from the source guide, numbered 9 and 10.)"
+  },
+  {
+    "id": "ex11", "number": 11, "mergedNumbers": [11],
+    "title": "Slash Command for a Reusable Workflow Snippet",
+    "moduleId": "m1", "axisTags": ["config-location"], "conceptTags": ["slash-command", "claude-md", "subagent"],
+    "situation": "A team wants Claude to follow an 8-item code-review checklist for pull requests, but also uses Claude heavily for features, debugging, and docs. Right now devs paste the checklist in by hand every time.",
+    "approach": "Create a /review slash command that contains the checklist.",
+    "why": "The checklist is only needed sometimes (during reviews), and the same Claude session is used for many other kinds of work. A slash command injects the checklist on demand, exactly when needed, without burdening every other session — replacing the copy-paste ritual cleanly.",
+    "weakerAlternatives": [
+      { "approach": "Create a dedicated review subagent with the checklist embedded.", "reason": "A subagent is heavier than needed; the task is 'apply this checklist,' not 'run an isolated specialist with its own context.'" },
+      { "approach": "Make plan mode the default for reviews.", "reason": "Plan mode isn't a checklist mechanism and doesn't carry the 8 items." },
+      { "approach": "Add the checklist to CLAUDE.md under a Code Review heading.", "reason": "CLAUDE.md loads into every session — the checklist would pollute feature, debugging, and docs work where it's irrelevant." }
+    ],
+    "takeaway": "On-demand, occasional guidance → slash command. Always-on conventions → CLAUDE.md. Isolated specialist work → subagent."
+  },
+  {
+    "id": "ex12", "number": 12, "mergedNumbers": [12],
+    "title": "Project Skills Live in .claude/skills/ (Version-Controlled)",
+    "moduleId": "m1", "axisTags": ["config-location"], "conceptTags": ["skill"],
+    "situation": "A team migrates React components to Vue often, has a step-by-step workflow for it, wants everyone to be able to invoke /migrate-component, and wants that workflow to stay in sync as it evolves.",
+    "approach": "Put a SKILL.md at .claude/skills/migrate-component/SKILL.md, committed to version control.",
+    "why": "A team-shared, evolving workflow belongs in a project skill that's committed to version control. Everyone gets it automatically, it's invokable, and Git keeps it in sync as the team iterates — one source of truth.",
+    "weakerAlternatives": [
+      { "approach": "A big instruction block in the root CLAUDE.md.", "reason": "CLAUDE.md always-loads and isn't the right home for an invokable, self-contained workflow." },
+      { "approach": "A copy of the skill file under each person's home directory.", "reason": "The home directory is per-machine and private — it wouldn't be shared or stay in sync across the team." },
+      { "approach": "An override entry inline in settings.json.", "reason": "There's no proper mechanism for this — skills live in SKILL.md files, not inline in settings." }
+    ],
+    "takeaway": "Shared, evolving, invokable workflow → a committed project skill in .claude/skills/. Version control keeps everyone in sync."
+  },
+  {
+    "id": "ex13", "number": 13, "mergedNumbers": [13],
+    "title": "Sequential Iteration for Interacting Issues",
+    "moduleId": "m2", "axisTags": ["ceremony-vs-speed"], "conceptTags": [],
+    "situation": "A PDF report has three interacting problems: narrow columns truncate content, dates aren't formatted, and page breaks land wrong — and changing one affects the others.",
+    "approach": "Fix column width first (with specific measurements), verify, then fix dates within the corrected columns, then adjust page breaks — testing after each step.",
+    "why": "Because the issues interact, changing everything at once makes it impossible to tell what fixed or broke what. Fixing one at a time and verifying after each isolates cause and effect, so each change lands on a known-good base. Column width first makes sense because both dates and page breaks depend on it.",
+    "weakerAlternatives": [
+      { "approach": "Show a correct example and ask Claude to match it, without listing the issues.", "reason": "Matching an example doesn't supply the precise measurements the layout needs and hides which sub-issue is being solved." },
+      { "approach": "Start fresh with all requirements listed upfront.", "reason": "Discards working query logic and still bundles the interacting fixes together." },
+      { "approach": "Give all three issues at once with exact specs and fix them together.", "reason": "Fixing all three simultaneously tangles the interactions so results can't be attributed to any one change." }
+    ],
+    "takeaway": "When fixes interact, iterate sequentially and verify after each step so you can isolate cause and effect."
+  },
+  {
+    "id": "ex14", "number": 14, "mergedNumbers": [14],
+    "title": "Subdirectory CLAUDE.md for Directory-Specific Guidance",
+    "moduleId": "m1", "axisTags": ["config-location"], "conceptTags": ["claude-md"],
+    "situation": "An infrastructure-as-code repo has separate Terraform, Kubernetes, and pipelines directories. The root CLAUDE.md is 500+ lines, and Terraform rules load even when editing Kubernetes files, wasting context.",
+    "approach": "Split the guidance into subdirectory CLAUDE.md files — one inside the Terraform folder, one inside the Kubernetes folder, and so on.",
+    "why": "Claude Code loads a directory's CLAUDE.md based on where you're actually working. Splitting guidance this way means only the relevant directory's rules load into context — Terraform guidance stays out of the way when you're editing Kubernetes. This is the built-in, token-efficient pattern.",
+    "weakerAlternatives": [
+      { "approach": "Files in a rules directory with path-scoping metadata.", "reason": "Plausible, but the established, built-in mechanism for locality is nested CLAUDE.md files, not a custom rules-frontmatter pattern." },
+      { "approach": "Reorganize the root CLAUDE.md into labeled sections with headers.", "reason": "Headers improve readability but everything still loads — no token savings." },
+      { "approach": "Keep the root CLAUDE.md and use an import mechanism for tool-specific files.", "reason": "An import still pulls the imported content into the same always-loaded root context." }
+    ],
+    "takeaway": "Put directory-specific rules in that directory's own CLAUDE.md so only relevant guidance loads where you're actually working."
+  },
+  {
+    "id": "ex15", "number": 15, "mergedNumbers": [15],
+    "title": "Plan Mode for Architectural Choices Needing Approval",
+    "moduleId": "m2", "axisTags": ["ceremony-vs-speed"], "conceptTags": ["plan-mode"],
+    "situation": "Adding real-time updates to a product — the choice is between WebSockets, server-sent events, or polling, each with different complexity, browser support, and infrastructure needs.",
+    "approach": "Use plan mode to explore the architecture, weigh the trade-offs, and present the options for the team to approve.",
+    "why": "This is an architectural decision with real trade-offs and organizational impact. Plan mode lets Claude lay out the options so the team can approve a direction before code is committed — big directional choices should be decided by people, informed by analysis.",
+    "weakerAlternatives": [
+      { "approach": "Direct-execute polling first, planning to upgrade later.", "reason": "Committing to polling prematurely may require a costly rewrite down the line." },
+      { "approach": "Direct-execute WebSockets and refactor if infrastructure issues arise.", "reason": "Committing to WebSockets before assessing infrastructure risks the same kind of rework." },
+      { "approach": "Direct-execute and let Claude silently pick the 'best' approach.", "reason": "Letting the model choose silently hides a decision that stakeholders should actually own." }
+    ],
+    "takeaway": "Architectural forks with trade-offs and team impact → plan mode, present options, get human approval."
+  },
+  {
+    "id": "ex16", "number": 16, "mergedNumbers": [16],
+    "title": "Test-Driven Iteration for Precise Behavior",
+    "moduleId": "m2", "axisTags": ["ceremony-vs-speed"], "conceptTags": [],
+    "situation": "Implementing a graph-traversal algorithm with performance requirements and edge cases: disconnected nodes, cycles, and weighted edges.",
+    "approach": "Write a test suite first — covering behavior, edge cases, and performance — have Claude work to pass it, and iterate on whatever fails.",
+    "why": "The requirements here are precise and verifiable, which is exactly where writing tests first shines. It turns 'correct behavior' into an objective target; each edge case becomes a concrete pass/fail, and feedback is automatic and unambiguous.",
+    "weakerAlternatives": [
+      { "approach": "Give a reference implementation, ask Claude to restyle it and add edge cases, then compare outputs.", "reason": "A reference implementation may not match your actual constraints, and comparing outputs is looser than a real test suite." },
+      { "approach": "Do extended-thinking research and produce one complete implementation from the plan.", "reason": "A one-shot implementation gives no iterative verification loop for the edge cases." },
+      { "approach": "Give a natural-language spec, review outputs manually, and describe changes each time.", "reason": "Manual review with prose feedback is slower and more subjective than tests, and doesn't verify performance." }
+    ],
+    "takeaway": "Precise, verifiable requirements → write tests first and let failing tests drive each iteration."
+  },
+  {
+    "id": "ex17", "number": 17, "mergedNumbers": [17],
+    "title": "Context Degradation → Summarize + Subagent",
+    "moduleId": "m2", "axisTags": ["preserve-vs-reset-context"], "conceptTags": ["context-degradation", "subagent", "context-window"],
+    "situation": "After 25 minutes exploring a rendering subsystem, the agent starts citing 'typical rendering patterns' instead of the specific classes it actually found earlier. It's now asked to study how physics and rendering integrate.",
+    "approach": "Summarize the key rendering findings, then spawn a subagent for the physics work, seeded with that summary as its starting context.",
+    "why": "Generalizing to 'typical patterns' instead of specific classes is the tell that context is degrading — useful detail is being crowded out. Summarizing preserves the valuable findings, and a fresh subagent regains a clean working context while still starting from what was already learned.",
+    "weakerAlternatives": [
+      { "approach": "Clear the context entirely and start the physics work fresh from file paths in CLAUDE.md.", "reason": "Throws away the hard-won rendering findings still needed to relate physics to rendering." },
+      { "approach": "Continue in the same context with more targeted prompts naming the classes.", "reason": "Staying in the degraded context won't restore the lost detail; it will keep drifting." },
+      { "approach": "Spawn a subagent for physics independently, then manually synthesize with the rendering knowledge afterward.", "reason": "Exploring independently and hand-merging afterward risks losing the specific rendering linkages." }
+    ],
+    "takeaway": "When responses drift to generic patterns, context is degrading: capture a summary, then continue in a fresh (sub)agent context."
+  },
+  {
+    "id": "ex18", "number": 18, "mergedNumbers": [18],
+    "title": "Better Tool Descriptions Improve Selection",
+    "moduleId": "m3", "axisTags": ["root-cause-vs-symptom-patch"], "conceptTags": ["mcp-tool"],
+    "situation": "An MCP tool for analyzing code dependencies exists and works fine, but the agent keeps using a general search tool instead for 'code dependencies' questions — because the MCP tool's description is terse while the search tool's description is detailed.",
+    "approach": "Expand the MCP tool's description to spell out its capabilities and outputs in detail.",
+    "why": "The model chooses tools largely from their descriptions. A detailed competing description makes that tool look more capable than a vague one. Rewriting the description to state exactly what it returns (direct imports, transitive dependencies, cycles) makes it the obviously better match — fix the description, fix the selection.",
+    "weakerAlternatives": [
+      { "approach": "Split the dependency-analysis tool into three more granular tools.", "reason": "Adds more surface area and new overlap without addressing the underlying vague description." },
+      { "approach": "Add routing instructions in the system prompt to send dependency questions to the MCP tool.", "reason": "System-prompt routing is a brittle patch layered on top of the real cause." },
+      { "approach": "Remove the general search tool whenever the MCP server is connected.", "reason": "Cripples a generally useful tool just to mask a description problem." }
+    ],
+    "takeaway": "Agents pick tools by their descriptions. Weak selection usually means weak descriptions — make them specific about capability and output."
+  },
+  {
+    "id": "ex19", "number": 19, "mergedNumbers": [19],
+    "title": "Structure-First Exploration Under Context Limits",
+    "moduleId": "m2", "axisTags": ["preserve-vs-reset-context"], "conceptTags": ["context-window"],
+    "situation": "Caching logic spans 15 files and roughly 8,000 lines across decorators, middleware, and service classes. The goal is to understand it well enough to add an invalidation trigger, while keeping context usage under control.",
+    "approach": "Analyze imports and class hierarchies to find the base cache class, read that to learn the shared interface, then trace the specific invalidation implementations from there.",
+    "why": "8,000 lines won't all fit usefully in context, so a structural map has to come first. Following imports and class hierarchies to the base class reveals the interface everything depends on, giving a targeted anchor to trace from — rather than brute-force reading.",
+    "weakerAlternatives": [
+      { "approach": "Search for 'invalidate'/'expire' everywhere and read only those line ranges.", "reason": "Keyword-only slices miss the architecture and give a fragmented, potentially misleading picture." },
+      { "approach": "Sequentially read all 15 files for complete understanding.", "reason": "Blows the context budget and buries the signal in noise." },
+      { "approach": "Find files with 'cache' in the name and read the largest ones first.", "reason": "'Largest first' is an arbitrary heuristic unrelated to architectural importance." }
+    ],
+    "takeaway": "For big subsystems, map structure first (imports, base classes, interfaces), then read selectively along that map."
+  },
+  {
+    "id": "ex20", "number": 20, "mergedNumbers": [20],
+    "title": "Resume a Named Session with --resume",
+    "moduleId": "m2", "axisTags": ["preserve-vs-reset-context"], "conceptTags": ["resume-flag", "continue-flag"],
+    "situation": "Yesterday's two-hour deep-dive session into a legacy monolith's auth code needs to continue, but three other codebases have been worked on since, and the specific session needs to be found by name.",
+    "approach": "Use --resume <name> with the session's name to load that specific session directly.",
+    "why": "The session's name is already known, and that specific session is what's wanted — resuming by name targets it directly, which is the natural fit.",
+    "weakerAlternatives": [
+      { "approach": "Use a session-id flag with the UUID pulled from a transcript file.", "reason": "Works, but only if you go hunting for the exact ID — unnecessary when you already know the name." },
+      { "approach": "Use --continue to pick up the most recent conversation.", "reason": "--continue resumes the most recent session, which by now is one of the three other codebases — the wrong one." },
+      { "approach": "Start fresh and re-read the files.", "reason": "Discards two hours of accumulated context for no reason." }
+    ],
+    "takeaway": "Know the session name and want that one specifically → --resume <name>. --continue only grabs the latest."
+  },
+  {
+    "id": "ex21", "number": 21, "mergedNumbers": [21],
+    "title": "Adaptive Decomposition for Unknown Bugs",
+    "moduleId": "m2", "axisTags": ["ceremony-vs-speed"], "conceptTags": [],
+    "situation": "Intermittent 500 errors on one endpoint in a 200+ file codebase, with no idea yet which components are involved — could be routing, middleware, business logic, or the database.",
+    "approach": "Dynamically generate investigation subtasks based on what's discovered at each step, adapting as the error path emerges.",
+    "why": "The bug's location isn't known yet, so the investigation has to be adaptive — each discovery narrows the next step. Generating subtasks as evidence emerges follows the real trail instead of committing to a plan built on ignorance.",
+    "weakerAlternatives": [
+      { "approach": "First create a comprehensive plan mapping all code paths before any exploration.", "reason": "You can't comprehensively map paths you don't yet have the knowledge to plan around." },
+      { "approach": "Run parallel agents on all four layers simultaneously, then synthesize.", "reason": "Blind parallel investigation of every layer wastes effort and struggles to pinpoint an intermittent root cause." },
+      { "approach": "Follow a fixed step sequence regardless of findings.", "reason": "Ignoring intermediate findings is the opposite of what debugging an unknown actually needs." }
+    ],
+    "takeaway": "Unknown root cause → adaptive decomposition: let each finding shape the next step. Fixed plans need knowledge you don't have yet."
+  },
+  {
+    "id": "ex22", "number": 22, "mergedNumbers": [22],
+    "title": "Multi-Phase Workflow Helps Open-Ended Tasks",
+    "moduleId": "m2", "axisTags": ["ceremony-vs-speed"], "conceptTags": ["plan-mode"],
+    "situation": "Two requests: a mechanical rename of one function across the whole codebase, versus an open-ended request to improve error handling across a module (try/catch coverage, meaningful messages, no silent data corruption). Which one benefits from an analyze-then-propose-then-implement-with-review workflow?",
+    "approach": "The error-handling request benefits from the multi-phase workflow; the rename does not.",
+    "why": "Improving error handling is open-ended and judgment-heavy — many valid designs exist, and the risk (silent data corruption) is real, so a review step before changes land is valuable. The rename is mechanical and unambiguous, so multi-phase ceremony adds little.",
+    "weakerAlternatives": [
+      { "approach": "Assume both tasks benefit equally from the multi-phase workflow.", "reason": "They don't — one is deterministic, the other is design-laden." },
+      { "approach": "Apply the multi-phase workflow to the rename instead.", "reason": "A rename is exactly the kind of well-defined task that doesn't need phased review." },
+      { "approach": "Assume neither task benefits from it.", "reason": "The error-handling task clearly does benefit, so 'neither' undersells the judgment-heavy case." }
+    ],
+    "takeaway": "Multi-phase workflows pay off for open-ended, judgment-heavy tasks; mechanical, well-defined tasks don't need them."
+  },
+  {
+    "id": "ex23", "number": 23, "mergedNumbers": [23],
+    "title": "Trace Renamed Re-Exports Before Grepping",
+    "moduleId": "m2", "axisTags": ["ceremony-vs-speed"], "conceptTags": [],
+    "situation": "Before removing a function, all its callers need to be found — but it's defined in a core library and re-exposed under a different, renamed wrapper name in another module.",
+    "approach": "Read the library and its wrapper modules first to find every exposed alias, then search for each of those names.",
+    "why": "Because the function is re-exported under a different name, searching only for the original name misses every caller that goes through the alias. Reading the wrappers first to enumerate every name is the only way to catch calls made through renamed wrappers.",
+    "weakerAlternatives": [
+      { "approach": "Search documentation for intended usage and navigate the documented integration points.", "reason": "Docs may be incomplete or stale — not a reliable way to find all callers." },
+      { "approach": "Search only for the original function name across the codebase.", "reason": "Misses every caller that goes through the renamed wrapper." },
+      { "approach": "Search for files importing the library or its wrappers, then read each one to check usage.", "reason": "Import-based scanning is noisy and still won't reliably tie usage back to the specific renamed function." }
+    ],
+    "takeaway": "With renamed re-exports, first enumerate all alias names, then search for each one. A single name isn't enough."
+  },
+  {
+    "id": "ex24", "number": 24, "mergedNumbers": [24],
+    "title": "Resume + Targeted Re-Read of Changed Files",
+    "moduleId": "m2", "axisTags": ["preserve-vs-reset-context"], "conceptTags": ["resume-flag"],
+    "situation": "Resuming yesterday's auth analysis: the session is still valid, but 3 of the 12 previously-read files were changed overnight by a teammate's merge.",
+    "approach": "Resume the session, and explicitly tell the agent which 3 files changed so it can re-analyze just those.",
+    "why": "Resuming keeps the valuable accumulated context — only what actually changed needs correcting. Naming the exact 3 changed files prompts a targeted re-read: accurate about the new reality, efficient because the other 9 files aren't redone.",
+    "weakerAlternatives": [
+      { "approach": "Resume and immediately re-read all 12 files.", "reason": "Wastes effort re-reading 9 files that never changed." },
+      { "approach": "Start a fresh session to avoid stale assumptions.", "reason": "Throws away an hour of correct context over a 3-file delta." },
+      { "approach": "Resume without mentioning that anything changed.", "reason": "Leaves the agent reasoning from stale versions of those 3 files." }
+    ],
+    "takeaway": "Resume to keep context; explicitly flag only the changed files for targeted re-reading. Efficient and accurate."
+  },
+  {
+    "id": "ex25", "number": 25, "mergedNumbers": [25],
+    "title": "Map-Prioritize-Adapt for Open-Ended Coverage",
+    "moduleId": "m2", "axisTags": ["ceremony-vs-speed"], "conceptTags": [],
+    "situation": "Adding comprehensive tests to a 200-file legacy codebase with minimal existing coverage, with no priorities specified up front.",
+    "approach": "Map the codebase's structure, find the heavily-coupled (high-risk, high-value) modules, plan to test those first, and revise the plan as the dependency structure becomes clearer.",
+    "why": "With no priorities given, effort should follow impact. Mapping the structure and starting with high-coupling modules puts testing effort where risk and value are highest, and staying adaptive means the plan improves as more is learned.",
+    "weakerAlternatives": [
+      { "approach": "Follow a fixed schedule by directory, with equal effort per directory regardless of complexity or importance.", "reason": "Ignores that some code is far riskier and more central than others." },
+      { "approach": "Start alphabetically at the first file and discover related files organically.", "reason": "Alphabetical order is arbitrary and unrelated to impact." },
+      { "approach": "Read all 200 files to inventory every function before writing any tests.", "reason": "A huge upfront cost that delays any actual value." }
+    ],
+    "takeaway": "Open-ended coverage work → map, prioritize by impact/coupling, start high-value, and adapt as you learn."
+  },
+  {
+    "id": "ex26", "number": 26, "mergedNumbers": [26],
+    "title": "Forking a Session to Explore Two Approaches in Parallel",
+    "moduleId": "m2", "axisTags": ["preserve-vs-reset-context"], "conceptTags": ["fork-session"],
+    "situation": "Yesterday's analysis surfaced two refactor approaches — extracting a microservice, versus refactoring in place. Today, concrete code changes are wanted for both, before deciding which to pursue.",
+    "approach": "Fork the session from yesterday's analysis, exploring one approach in each branch.",
+    "why": "Both explorations should start from the same accumulated analysis but proceed independently. Forking branches the existing context into two, so each fork inherits yesterday's findings yet develops its own approach without the two ideas bleeding into each other.",
+    "weakerAlternatives": [
+      { "approach": "Resume for approach one, and manually recreate the context in a brand-new session for approach two.", "reason": "Manually recreating context is error-prone and loses fidelity." },
+      { "approach": "Resume and explore both approaches sequentially in the same thread.", "reason": "Lets the two approaches bleed into each other and bloats the context unnecessarily." },
+      { "approach": "Start two fresh sessions and manually summarize yesterday's findings into each.", "reason": "Hand-written summaries lose detail and duplicate effort." }
+    ],
+    "takeaway": "Compare independent options from a shared starting point → fork the session; each branch inherits context cleanly."
+  },
+  {
+    "id": "ex27", "number": 27, "mergedNumbers": [27],
+    "title": "Forking a Session for Independent Strategy Development",
+    "moduleId": "m2", "axisTags": ["preserve-vs-reset-context"], "conceptTags": ["fork-session"],
+    "situation": "An agent has already analyzed a 23-file service, understanding its request flows and error patterns. Now two different testing strategies — end-to-end with mocks, versus snapshot tests — need to be developed independently for comparison.",
+    "approach": "Resume with a session fork, giving each testing strategy its own branch.",
+    "why": "Both strategies should build on the same 23-file analysis but stay independent. Forking gives each strategy its own branch seeded with the full prior context, with no re-reading and no interference between them.",
+    "weakerAlternatives": [
+      { "approach": "Export the key findings to a file, then create two new sessions that reference it.", "reason": "Exporting and re-seeding loses the rich in-context understanding and adds friction." },
+      { "approach": "Continue in the original session, doing one strategy fully before starting the other.", "reason": "Sequential work in one thread entangles the two strategies and grows context unnecessarily." },
+      { "approach": "Start two fresh sessions that each re-read all 23 source files.", "reason": "Re-reading 23 files twice is wasteful and starts from zero understanding both times." }
+    ],
+    "takeaway": "Independent parallel development from one shared analysis → fork the session; avoid re-reading or manually re-seeding context."
+  },
+  {
+    "id": "ex28", "number": 28, "mergedNumbers": [28],
+    "title": "Subagents to Preserve Main-Context Understanding",
+    "moduleId": "m2", "axisTags": ["preserve-vs-reset-context"], "conceptTags": ["subagent", "context-degradation"],
+    "situation": "Investigating untested paths across a 45-file payment module. After about 8 files, accuracy starts dropping — the agent forgets earlier patterns and hasn't yet found all the test files or traced the critical flows.",
+    "approach": "Spawn subagents for specific narrow questions (find all the test files, trace the refund dependencies) while the main agent coordinates and keeps the high-level picture.",
+    "why": "Context is overflowing. Each subagent gets a fresh window to answer one narrow question and returns a concise result, so detailed exploration happens in disposable contexts while the coordinating agent preserves the overall understanding.",
+    "weakerAlternatives": [
+      { "approach": "Summarize findings, clear the context, and use the summary report as the sole reference going forward.", "reason": "A single summary as the sole reference loses detail that's still needed and forces re-discovery." },
+      { "approach": "Clear the context, then selectively re-read critical files while writing findings to a scratchpad file.", "reason": "Helps, but is more manual and still reloads a lot of detail back into the main context." },
+      { "approach": "Switch to keyword search only, to reduce how much content gets loaded.", "reason": "Reduces tokens but sacrifices the deep understanding that tracing flows actually requires." }
+    ],
+    "takeaway": "When the main context is saturating, delegate narrow deep-dives to subagents and keep the coordinator high-level."
+  },
+  {
+    "id": "ex29", "number": 29, "mergedNumbers": [29],
+    "title": "Resume + Inform of Concrete Changes",
+    "moduleId": "m2", "axisTags": ["preserve-vs-reset-context"], "conceptTags": ["subagent"],
+    "situation": "An exploration subagent spent 30 minutes across 47 files documenting data flows, then got interrupted. Meanwhile, a merged pull request renamed two utility functions. The exploration needs to continue.",
+    "approach": "Resume the subagent from its transcript, and explicitly inform it about the two renamed functions.",
+    "why": "Resuming preserves the full 47 files of accumulated context. The only actual change is two renamed functions, so resuming and naming those two renames keeps everything else intact while correcting the one factual drift precisely.",
+    "weakerAlternatives": [
+      { "approach": "Start a fresh subagent with only a summary of the prior findings.", "reason": "A summary loses most of the detailed data-flow context that was already built up." },
+      { "approach": "Start a fresh subagent with the prior transcript pasted into the initial prompt.", "reason": "Re-feeding the whole transcript into a fresh agent is redundant when resuming does the same thing more directly." },
+      { "approach": "Resume without mentioning the renames, since the overall architecture understanding still holds.", "reason": "Leaves the agent reasoning with outdated function names." }
+    ],
+    "takeaway": "Resume to keep deep context; then name the specific changes so the agent updates only what actually moved."
+  },
+  {
+    "id": "ex30", "number": 30, "mergedNumbers": [30],
+    "title": "Prompt Chaining for a Fixed Multi-Step Workflow",
+    "moduleId": "m4", "axisTags": ["ceremony-vs-speed"], "conceptTags": [],
+    "situation": "A code-review assistant checks three fixed aspects for every pull request — style, security, and docs — each requiring reads, analysis, and its own report section. The workflow never changes from PR to PR.",
+    "approach": "Use prompt chaining: analyze style, then security, then docs as sequential steps, then synthesize a final report.",
+    "why": "The workflow is fixed and always the same three steps. Prompt chaining — a predetermined sequence where each step produces a focused output before a final synthesis — matches a known, repeatable pipeline and keeps each step reliable and easy to inspect.",
+    "weakerAlternatives": [
+      { "approach": "Use an orchestrator-workers pattern that decides which checks are needed dynamically.", "reason": "Orchestrator-workers is built for dynamic task sets; here the checks are always the same three, so dynamic routing adds unneeded complexity." },
+      { "approach": "Route to different prompts based on PR type (feature, bugfix, refactor).", "reason": "Routing by PR type isn't needed — all three checks run for every PR regardless of type." },
+      { "approach": "Use one comprehensive prompt that handles all three checks at once.", "reason": "One giant prompt tends to do each check less thoroughly and is harder to debug." }
+    ],
+    "takeaway": "Fixed, repeatable multi-step pipeline → prompt chaining. Dynamic or variable work → orchestrator-workers or routing instead."
+  },
+  {
+    "id": "ex31", "number": 31, "mergedNumbers": [31],
+    "title": "Optional Fields Prevent Fabrication",
+    "moduleId": "m5", "axisTags": ["root-cause-vs-symptom-patch"], "conceptTags": ["schema"],
+    "situation": "When source documents lack certain specs, the model invents plausible values to satisfy required schema fields — for example, fabricating a specific weight when the source only lists dimensions.",
+    "approach": "Change the fields that may legitimately be absent from required to optional, letting the model omit them.",
+    "why": "The model fabricates because the schema forces a value — a required field must be filled, so it makes one up. Making those fields optional removes that pressure: the model can legitimately omit what isn't in the source. This fixes the incentive at its root rather than catching the fabrication afterward.",
+    "weakerAlternatives": [
+      { "approach": "Add a self-reported confidence field and filter out low-confidence values afterward.", "reason": "Self-reported confidence is unreliable and doesn't stop the model from inventing the value in the first place." },
+      { "approach": "Instruct the model to use placeholder text for missing values.", "reason": "Placeholder text still writes something into a required field and can itself pollute downstream data." },
+      { "approach": "Add semantic validation that checks each value against the source afterward.", "reason": "Catches errors after the fact but doesn't remove the incentive to fabricate in the first place." }
+    ],
+    "takeaway": "Models fabricate to satisfy required fields. Make genuinely-optional data optional so omission is allowed."
+  },
+  {
+    "id": "ex32", "number": 32, "mergedNumbers": [32],
+    "title": "Tool/Function Schema for Reliable JSON",
+    "moduleId": "m5", "axisTags": ["root-cause-vs-symptom-patch"], "conceptTags": ["tool-function-schema-extraction", "schema"],
+    "situation": "Extracting resume data (name, contact info, skills, experience, education) that must strictly conform to a JSON schema, where downstream validation currently fails on missing or mistyped fields.",
+    "approach": "Define a tool whose input schema is the target JSON structure, and read the resulting tool-use input directly.",
+    "why": "Defining a tool whose input schema is the target structure makes the model emit data that conforms to that schema by construction — types and required fields are enforced by the tool-use mechanism itself, making this the most reliable path to schema conformance.",
+    "weakerAlternatives": [
+      { "approach": "Make two calls: extract as free text first, then reformat that text as JSON.", "reason": "Two calls add cost and a second failure point, and the reformatting step can still drift from the schema." },
+      { "approach": "Give detailed JSON instructions and a template in the system prompt, and ask for JSON only.", "reason": "Prompt instructions are advisory — the model can still produce malformed or non-conformant JSON." },
+      { "approach": "Regex-parse the free-text response, with retry logic on failure.", "reason": "Regex parsing of free text is brittle, and retry loops paper over a problem that's avoidable in the first place." }
+    ],
+    "takeaway": "For strict schema conformance, use a tool/function schema and read the structured tool-use output — don't hand-parse text."
+  },
+  {
+    "id": "ex33", "number": 33, "mergedNumbers": [33],
+    "title": "Validate High-Confidence Accuracy Per Segment",
+    "moduleId": "m5", "axisTags": ["root-cause-vs-symptom-patch"], "conceptTags": [],
+    "situation": "After three months of full human review, extractions with 90%+ confidence show 97% accuracy overall. Before automating those high-confidence cases, what validation matters most?",
+    "approach": "Break the accuracy number down by document type and field to confirm it holds consistently across every segment, not just in aggregate.",
+    "why": "An aggregate 97% can hide pockets of poor performance — some document types or fields might sit at 80% while others hit 99%. Confirming accuracy holds across every segment prevents auto-approving exactly the slices where the model is actually weak.",
+    "weakerAlternatives": [
+      { "approach": "Verify that 97% meets all downstream requirements.", "reason": "Assumes the 97% is uniformly valid across segments — which is exactly what hasn't been checked yet." },
+      { "approach": "Compare accuracy at several different confidence thresholds to find an optimal cutoff.", "reason": "Threshold tuning optimizes a single number that could still mask segment-level failures." },
+      { "approach": "Run a two-week pilot routing a quarter of high-confidence cases downstream and monitor for errors.", "reason": "Useful, but launching it before checking segment consistency risks pushing an already-weak slice straight to production." }
+    ],
+    "takeaway": "Never trust an aggregate accuracy number for automation — break it down by document type and field to expose weak segments first."
+  },
+  {
+    "id": "ex34", "number": 34, "mergedNumbers": [34],
+    "title": "Instruct 'Return Null' for Absent Info",
+    "moduleId": "m5", "axisTags": ["root-cause-vs-symptom-patch"], "conceptTags": ["schema"],
+    "situation": "Event-metadata extraction uses an all-nullable schema, but the model still invents plausible values for fields not actually present in the source article — like a specific attendee count with no attendance information given.",
+    "approach": "Add an explicit prompt instruction: return null for any field not directly stated in the source.",
+    "why": "The schema already allows null, so the fix is simply telling the model to use it. This directly authorizes omission and is the simplest effective correction when the schema is already nullable but the model still isn't using that option.",
+    "weakerAlternatives": [
+      { "approach": "Make all fields required with strict validation.", "reason": "The opposite of the fix — it forces the model to invent values instead of allowing omission." },
+      { "approach": "Add a second model call to verify each value actually exists in the source.", "reason": "Adds cost and latency to patch behavior that a simple instruction can prevent." },
+      { "approach": "Upgrade to a more capable model tier.", "reason": "A bigger model may hallucinate less, but it doesn't address the missing instruction, and it's more expensive without fixing the root cause." }
+    ],
+    "takeaway": "Nullable schema plus fabrication → tell the model explicitly to return null when information isn't stated."
+  },
+  {
+    "id": "ex35", "number": 35, "mergedNumbers": [35],
+    "title": "Schema Should Capture Amendment History",
+    "moduleId": "m5", "axisTags": ["root-cause-vs-symptom-patch"], "conceptTags": ["schema"],
+    "situation": "A contract's original terms say '30-day payment,' but an amendment says '45 days.' The model inconsistently returns one value or the other, with no indication of which one currently applies.",
+    "approach": "Redesign the schema so amended fields capture multiple values, each with its source location and effective date.",
+    "why": "The real information here is that the value changed over time. A schema storing multiple values with source location and effective date captures that reality faithfully, letting downstream consumers see both the original and amended terms and know which applies when.",
+    "weakerAlternatives": [
+      { "approach": "Add post-extraction pattern matching to detect amendments and flag them for manual review.", "reason": "Flagging for manual review scales poorly and still discards the structured history." },
+      { "approach": "Preprocess documents to classify and remove superseded sections before extraction.", "reason": "Deleting superseded sections destroys information that may still be legally required to retain." },
+      { "approach": "Instruct the model to always extract the most recent amendment and ignore superseded terms.", "reason": "'Take the latest' loses the original term and can be wrong when amendments are conditional or partial." }
+    ],
+    "takeaway": "When values legitimately change (amendments), model the history — multiple values with effective dates — rather than forcing one answer."
+  },
+  {
+    "id": "ex36", "number": 36, "mergedNumbers": [36],
+    "title": "Few-Shot Examples for Domain-Specific Handling",
+    "moduleId": "m5", "axisTags": ["root-cause-vs-symptom-patch"], "conceptTags": ["few-shot-examples"],
+    "situation": "Recipe extraction hits informal measurements like 'a handful' or 'a splash' — the model either invents a specific amount or leaves the field empty, accounting for about a quarter of all corrections needed.",
+    "approach": "Add few-shot examples showing informal measurements extracted verbatim — kept as-is, not converted to a number or dropped.",
+    "why": "The model doesn't inherently know the desired convention for this recurring case. Few-shot examples that demonstrate the exact behavior wanted — keep 'a handful' as written rather than inventing a number or dropping it — teach the convention cheaply and directly.",
+    "weakerAlternatives": [
+      { "approach": "Add a measurement-type field (precise vs. informal) to the schema.", "reason": "Labels the type but doesn't actually tell the model to preserve the phrase verbatim." },
+      { "approach": "Add post-processing pattern matching to detect informal phrases and fill in empty values.", "reason": "Pattern matching is brittle across the endless variety of informal phrasing." },
+      { "approach": "Fine-tune a model on hundreds of corrected extractions.", "reason": "Heavy, slow, and overkill for a fix that a few well-chosen examples solve directly." }
+    ],
+    "takeaway": "A specific, recurring behavior gap is usually best closed with few-shot examples of the exact desired output."
+  },
+  {
+    "id": "ex37", "number": 37, "mergedNumbers": [37],
+    "title": "Error-Feedback Retry for Format Failures",
+    "moduleId": "m5", "axisTags": ["root-cause-vs-symptom-patch"], "conceptTags": [],
+    "situation": "About 12% of extractions fail schema validation — for example, a quantity field expecting a number instead receives a range like '2 to 3.' Retrying without any change just reproduces the same failure.",
+    "approach": "Send a follow-up that includes the specific validation error, asking the model to correct its output based on that error.",
+    "why": "Retrying without new information yields the same result. Feeding the specific validation error back gives the model the missing context to fix its own output — it now knows exactly what to correct, and this resolves most format failures within a couple of attempts.",
+    "weakerAlternatives": [
+      { "approach": "Set the temperature to 0 for more consistency.", "reason": "Makes output more deterministic, but doesn't teach the model that a range isn't a valid number." },
+      { "approach": "Reprocess the failures with a larger, more capable model tier.", "reason": "More expensive, and may still stumble on ambiguous source values without any feedback." },
+      { "approach": "Pre-process documents to standardize every possible messy format in advance.", "reason": "A huge, brittle undertaking compared to a simple feedback-based retry." }
+    ],
+    "takeaway": "Blind retries just repeat the failure. Retry with the validation error included so the model can actually correct itself."
+  },
+  {
+    "id": "ex38", "number": 38, "mergedNumbers": [38],
+    "title": "Few-Shot for Multi-Faceted Consistency Issues",
+    "moduleId": "m5", "axisTags": ["root-cause-vs-symptom-patch"], "conceptTags": ["few-shot-examples"],
+    "situation": "A skills list field shows three separate problems at once: compound phrases like 'Python and SQL' get split inconsistently, implied skills sneak in that were never actually stated, and the number of extracted items varies wildly between documents.",
+    "approach": "Add few-shot examples that demonstrate compound-phrase handling, an explicit-mention-only criterion, and the right level of granularity, all at once.",
+    "why": "All three problems are really judgment calls about how to extract, not separate bugs. A well-chosen set of few-shot examples can demonstrate how to split compounds, that only explicitly-mentioned skills count, and the right granularity simultaneously — far more precisely than a short instruction could.",
+    "weakerAlternatives": [
+      { "approach": "Enrich the schema with confidence and source-quote metadata fields.", "reason": "Metadata fields don't fix the underlying inconsistency in what actually gets extracted." },
+      { "approach": "Add hard constraints like a fixed count range and one skill per entry.", "reason": "Hard numeric caps are arbitrary and can truncate legitimately long, valid lists." },
+      { "approach": "Do post-extraction normalization against a canonical taxonomy with deduplication.", "reason": "Helps with deduplication but doesn't fix compound-splitting or implied-skill inclusion at the source." }
+    ],
+    "takeaway": "Several related 'how should it decide?' problems are often solved together with one well-chosen set of few-shot examples."
+  },
+  {
+    "id": "ex39", "number": 39, "mergedNumbers": [39],
+    "title": "Retries Can't Fix Missing Source Data",
+    "moduleId": "m5", "axisTags": ["root-cause-vs-symptom-patch"], "conceptTags": [],
+    "situation": "Retry-with-error-feedback is fixing most extraction failures within two or three attempts. Comparing a few failure types — a nested object where a flat array was expected, a comma in a number, a date in the wrong precision, and 'et al.' standing in for a full author list that only exists in an external document — which one will retrying help the least?",
+    "approach": "The 'et al.' case, where the full author list simply isn't present anywhere in the input, is the one retries can't fix.",
+    "why": "The other cases are reformatting problems — the needed data is present, it just needs reshaping, which retries handle well. The author-list case is different: the information was never provided at all, and no amount of retrying can extract information that doesn't exist in the input.",
+    "weakerAlternatives": [
+      { "approach": "Assume a nested object being flattened to a list is equally hard to fix.", "reason": "Flattening a nested object into an array is a straightforward, fixable reshape — retries handle this well." },
+      { "approach": "Assume a comma-formatted number is equally hard to fix.", "reason": "Stripping a comma to get a plain integer is trivial reformatting — retries handle this well." },
+      { "approach": "Assume a full datetime being truncated to a date is equally hard to fix.", "reason": "Truncating a datetime down to a date is straightforward reformatting — retries handle this well." }
+    ],
+    "takeaway": "Retries fix formatting, never missing source data. If it isn't in the input, no retry can conjure it."
+  },
+  {
+    "id": "ex40", "number": 40, "mergedNumbers": [40],
+    "title": "Force the First Tool with tool_choice, Enrich Later",
+    "moduleId": "m4", "axisTags": ["guarantee-vs-influence"], "conceptTags": ["tool-choice"],
+    "situation": "A metadata-extraction tool must run before two enrichment tools that depend on its output (a document ID). For a combined request ('extract the metadata and tell me how old it is'), the agent sometimes calls an enrichment tool first, which then fails for lack of the ID.",
+    "approach": "Force tool_choice to the specific metadata-extraction tool for the first turn, then let the enrichment tools run in later turns once that data exists.",
+    "why": "A guaranteed ordering is needed: metadata first, enrichment after. Forcing tool_choice to name that specific tool guarantees the first step produces the needed ID, and enrichment happens naturally afterward — enforcing the dependency deterministically rather than hoping the model sequences correctly.",
+    "weakerAlternatives": [
+      { "approach": "Set tool_choice to 'any' and add a system-prompt note prioritizing the metadata tool.", "reason": "'any' forces some tool to be called, but not necessarily the right one — an enrichment tool could still be picked first." },
+      { "approach": "Leave tool_choice on 'auto' and simply list the metadata tool first in the tools array.", "reason": "The order tools appear in the array doesn't reliably determine which one gets selected — this is a common misconception." },
+      { "approach": "Force the metadata tool on every single call in the pipeline.", "reason": "Would block the enrichment tools from ever being allowed to run." }
+    ],
+    "takeaway": "To guarantee a first step, force that specific tool via tool_choice, then let subsequent steps happen in later turns. Tool array order doesn't control selection."
+  },
+  {
+    "id": "ex41", "number": 41, "mergedNumbers": [41],
+    "title": "Capture Both Computed and Stated Totals, Flag Mismatch",
+    "moduleId": "m5", "axisTags": ["root-cause-vs-symptom-patch"], "conceptTags": ["schema"],
+    "situation": "For invoices, about 18% of extractions show summed line items that don't match the extracted grand total — sometimes from OCR errors, sometimes from extraction mistakes — and downstream systems reject any mismatched total.",
+    "approach": "Add a calculated-total field (the model's own sum of the line items) alongside the stated total, and flag the record for human review whenever they differ.",
+    "why": "Capturing both the computed sum and the stated total turns a hidden inconsistency into a visible, checkable signal. It never silently alters financial data, and it surfaces exactly the ambiguous cases — whether caused by OCR or extraction — for a person to actually resolve.",
+    "weakerAlternatives": [
+      { "approach": "Add few-shot examples of correctly-summing invoices.", "reason": "May reduce model errors, but does nothing about mismatches actually caused by OCR misreads." },
+      { "approach": "Add post-processing that proportionally adjusts line items to match the stated total.", "reason": "Auto-adjusting financial figures fabricates numbers and can hide real errors — dangerous in an accounting context." },
+      { "approach": "Extract independently, then use a separate model call to reconcile which value is correct.", "reason": "A reconciliation model guessing the 'right' value can silently pick wrong — money discrepancies should be adjudicated by a person." }
+    ],
+    "takeaway": "For financial integrity, capture computed vs. stated values and flag mismatches for humans — never silently 'correct' the numbers."
+  },
+  {
+    "id": "ex42", "number": 42, "mergedNumbers": [42],
+    "title": "Stratified Sampling to Catch and Measure Hidden Errors",
+    "moduleId": "m5", "axisTags": ["root-cause-vs-symptom-patch"], "conceptTags": ["stratified-sampling"],
+    "situation": "Extractions at 85%+ confidence are routed away from human review, yet about 12% of those still contain errors — often around comparison tables, appendices, or ambiguous phrasing. A sustainable way is needed both to catch these and to measure improvement over time.",
+    "approach": "Use stratified random sampling: review a fixed percentage of high-confidence extractions every week, on an ongoing basis.",
+    "why": "Both ongoing detection and a measurable error rate over time are needed. Stratified random sampling of high-confidence outputs gives an unbiased, repeatable error-rate estimate, surfaces recurring error patterns, and lets you tell whether changes actually reduce errors — a sustainable audit loop, not a one-off patch.",
+    "weakerAlternatives": [
+      { "approach": "Add heuristic rules flagging documents with comparison tables or appendices, regardless of confidence.", "reason": "Heuristics only catch the error types already anticipated, and don't measure the overall error rate." },
+      { "approach": "Add a verification pass that re-extracts each high-confidence document and flags disagreements between the two attempts.", "reason": "Doubles extraction cost and only catches disagreements, missing cases where the model is confidently wrong both times." },
+      { "approach": "Lower the confidence threshold and review a larger volume.", "reason": "Floods reviewers and defeats the purpose of automation, without actually measuring anything." }
+    ],
+    "takeaway": "To both catch and measure rare high-confidence errors sustainably, use stratified random sampling as an ongoing audit."
+  },
+  {
+    "id": "ex43", "number": 43, "mergedNumbers": [43],
+    "title": "Schema + In-Prompt Normalization Rules",
+    "moduleId": "m5", "axisTags": ["root-cause-vs-symptom-patch"], "conceptTags": ["schema"],
+    "situation": "Extracting menu items to JSON (item, description, price, dietary tags), where source menus vary wildly — prices written as '$12' or '$12.00', dietary info shown as icons in one menu and plain text in another.",
+    "approach": "Define a strict output schema, and include explicit format-normalization rules directly in the prompt (e.g. always output price as a number with two decimals, map icons to standard tag names).",
+    "why": "Combining a strict schema (which guarantees structure and types) with normalization rules in the prompt gets consistent, normalized output in a single pass — the model handles the messiness of the input while the schema enforces the shape of the output.",
+    "weakerAlternatives": [
+      { "approach": "Make multiple extraction attempts per document and pick the most common format.", "reason": "Costly, and voting across attempts may still agree on a wrongly-formatted value." },
+      { "approach": "Extract as-is and normalize everything in post-processing code.", "reason": "Can work, but pushes normalization logic into brittle code and misses the schema's built-in guarantees." },
+      { "approach": "Make a separate extraction call per field.", "reason": "Multiplies cost and latency without actually improving normalization." }
+    ],
+    "takeaway": "Strict schema for structure plus explicit normalization rules in the prompt gets consistent output in one pass."
+  },
+  {
+    "id": "ex44", "number": 44, "mergedNumbers": [44],
+    "title": "Tool Schema for Guaranteed JSON Conformance",
+    "moduleId": "m5", "axisTags": ["root-cause-vs-symptom-patch"], "conceptTags": ["tool-function-schema-extraction"],
+    "situation": "Extracting calendar-invite data (title, date, time, location, attendees) into strict JSON, where the downstream system rejects any malformed or non-conformant output.",
+    "approach": "Define a tool with the target schema as its input parameters, and have the model call it with the extracted data.",
+    "why": "Just as with resume extraction earlier, a tool whose input parameters are the schema makes the model produce data that conforms to it by construction — types and required fields are enforced by the tool-use mechanism, making this the most reliable path when the downstream system rejects any non-conformance at all.",
+    "weakerAlternatives": [
+      { "approach": "Write detailed JSON instructions and a schema description in the prompt, then parse the text response.", "reason": "Prompt-only JSON guidance is advisory and can still emit malformed output." },
+      { "approach": "Pre-fill an opening brace to nudge the model toward JSON, then complete and parse it.", "reason": "A prefill nudges the format but doesn't enforce the schema's specific fields or types." },
+      { "approach": "Instruct 'output only valid JSON matching the schema' and retry on parse failure.", "reason": "Instruction-plus-retry treats symptoms and is less reliable than schema-enforced tool use." }
+    ],
+    "takeaway": "Guaranteed schema conformance comes from a tool/function schema, not from prompting and parsing."
+  },
+  {
+    "id": "ex45", "number": 45, "mergedNumbers": [45],
+    "title": "Route Low-Confidence / Ambiguous Cases for Review",
+    "moduleId": "m5", "axisTags": ["root-cause-vs-symptom-patch"], "conceptTags": [],
+    "situation": "Reviewers only have capacity to handle about 5% of total extraction volume. What should decide which extractions they actually see?",
+    "approach": "Route the extractions where the model itself indicates low confidence, or where the source document is ambiguous or contradictory.",
+    "why": "With scarce review capacity, it should be spent where errors are most likely — low-confidence outputs and documents with ambiguous or contradictory content. This targets the slice most likely to actually be wrong, maximizing the value of limited human attention.",
+    "weakerAlternatives": [
+      { "approach": "Randomly sample 5% of all extractions for review.", "reason": "Wastes most reviews on extractions that were already correct." },
+      { "approach": "Route by entity type (like financial figures or dates), regardless of confidence.", "reason": "Ignores confidence entirely — reviewing many correct high-confidence financial fields while missing risky non-financial ones." },
+      { "approach": "Only route extractions after downstream systems report a problem.", "reason": "Reacting only after failures means the error has already caused downstream damage." }
+    ],
+    "takeaway": "Scarce review capacity should follow risk: prioritize low-confidence and ambiguous or contradictory cases."
+  },
+  {
+    "id": "ex46", "number": 46, "mergedNumbers": [46],
+    "title": "Structured Error Metadata for Correct Recovery",
+    "moduleId": "m3", "axisTags": ["root-cause-vs-symptom-patch"], "conceptTags": ["structured-error"],
+    "situation": "A support agent receives uniform errors from its tools — just 'isError: true, Operation failed' — so it can't tell a temporary glitch from a validation problem from a permissions issue, leading to over-retrying, escalating too soon, or asking the wrong clarifying question.",
+    "approach": "Enhance error responses with structured metadata: an error category (transient, validation, or permission), a retryable boolean flag, and a short cause description.",
+    "why": "The agent behaves inconsistently because the errors are opaque. Structured metadata gives the agent exactly what it needs to choose the right action — retry transient errors, don't retry validation or permission errors, and escalate appropriately. Fixing the information fixes the behavior.",
+    "weakerAlternatives": [
+      { "approach": "Add a separate error-analysis tool the agent calls after any failure.", "reason": "An extra round-trip to derive information the failing tool could simply return directly." },
+      { "approach": "Add few-shot examples showing how to interpret error message patterns.", "reason": "Parsing free-text error patterns is brittle and still guesses at categories the tool already knows internally." },
+      { "approach": "Retry every error with exponential backoff at the server level.", "reason": "Wastes time retrying permanent errors, like a non-existent order, that will never succeed no matter how many times they're retried." }
+    ],
+    "takeaway": "Give agents structured error metadata (category, retryable flag, cause) so they can pick the right recovery deterministically."
+  },
+  {
+    "id": "ex47", "number": 47, "mergedNumbers": [47],
+    "title": "Orchestration Layer Guarantees an Outcome",
+    "moduleId": "m4", "axisTags": ["guarantee-vs-influence"], "conceptTags": ["orchestration-layer"],
+    "situation": "On complex disputes needing many tool calls, an agent sometimes hits its turn limit after gathering data but before resolving the issue or escalating it. The goal is to guarantee every interaction ends in either resolution or a human handoff, no matter how the loop ends.",
+    "approach": "Add orchestration-layer code that checks the outcome after the loop terminates; if neither resolution nor escalation happened, it programmatically calls the escalation tool with the accumulated context.",
+    "why": "A true guarantee can't depend on model judgment or hitting a specific threshold, because the loop can terminate for many different reasons. Wrapping the agent in code that inspects the final state and force-escalates whenever the outcome isn't 'resolved or escalated' catches every termination path — guarantees belong in the code around the agent, not inside its reasoning.",
+    "weakerAlternatives": [
+      { "approach": "Add a system-prompt instruction telling the agent to escalate when it can't finish in its remaining actions.", "reason": "The agent may still run out of turns before it acts on that instruction — no real guarantee." },
+      { "approach": "Add a pre-tool-use hook that auto-escalates once 80% of the turn limit is used.", "reason": "An 80%-threshold hook helps in one specific case but doesn't cover terminations from other causes, like errors or unexpected stops." },
+      { "approach": "Split the work into two sequential agents — one to gather data, one to act — each with its own turn budget.", "reason": "Both agents still have their own budgets and can each terminate mid-way without a guaranteed final handoff." }
+    ],
+    "takeaway": "To guarantee an outcome no matter how the loop ends, enforce it in the orchestration layer, not via prompts or thresholds."
+  },
+  {
+    "id": "ex48", "number": 48, "mergedNumbers": [48, 49],
+    "title": "Consolidate Overlapping Tools to Fix Selection",
+    "moduleId": "m3", "axisTags": ["root-cause-vs-symptom-patch"], "conceptTags": ["tool-consolidation", "mcp-tool"],
+    "situation": "As a tool set grew from 4 tools to 10, tool-selection accuracy dropped noticeably. The errors cluster around semantically overlapping tools — one tool for issuing a credit and a separate one for processing a refund, and a delivery-status tool that duplicates data another lookup tool already returns.",
+    "approach": "Merge the overlapping tools: combine the credit and refund tools into one tool with an action parameter, and fold the delivery-status tool into the existing lookup tool behind an include-tracking flag.",
+    "why": "Merging semantically overlapping tools into one tool with a parameter (and folding a redundant tool into an existing one) removes the ambiguous choice entirely — there's no longer a 'wrong' overlapping tool to pick, because there's only one right tool for the job. Removing the fork beats teaching the agent to navigate it.",
+    "weakerAlternatives": [
+      { "approach": "Split the tools across two sub-agents with a coordinator.", "reason": "Relocates the ambiguity behind a coordinator without removing the overlapping tool definitions themselves." },
+      { "approach": "Enable deferred/lazy loading for the newer tools.", "reason": "Manages how many tools are visible at once, but the overlapping semantics remain once they're loaded." },
+      { "approach": "Add few-shot examples for each ambiguous tool pair.", "reason": "Helps the agent choose more often, but doesn't structurally eliminate the overlap itself." }
+    ],
+    "takeaway": "Overlapping tools cause selection errors — consolidate them into one tool plus a parameter to remove the ambiguous choice at its source. (This example merges two duplicate entries from the source guide, numbered 48 and 49.)"
+  },
+  {
+    "id": "ex50", "number": 50, "mergedNumbers": [50],
+    "title": "Conversation History Must Be Passed Each Turn",
+    "moduleId": "m4", "axisTags": ["guarantee-vs-influence"], "conceptTags": ["stateless-model-term"],
+    "situation": "During a multi-step identity verification, after the customer answers the third question, the agent asks for their name again — as if the earlier exchange never happened.",
+    "approach": "Check whether the full conversation history is actually being included in each subsequent API request.",
+    "why": "The API is stateless — the model only 'remembers' what gets resent to it. If the agent appears to forget earlier answers, the near-certain cause is that the prior messages simply aren't being included in the next request. The full history has to be resent every turn; there's no server-side memory to fall back on.",
+    "weakerAlternatives": [
+      { "approach": "Assume the verification tool is clearing its own internal state after each step.", "reason": "A tool doesn't wipe the model's context — the context is simply not being resent." },
+      { "approach": "Assume there's a default 'remember the last two turns only' setting that needs to be extended.", "reason": "There's no such default — memory is whatever history you choose to include, nothing more." },
+      { "approach": "Add prompt instructions telling the agent to remember across exchanges.", "reason": "Instructions to 'remember' can't help if the information isn't actually present in the request being sent." }
+    ],
+    "takeaway": "The model is stateless: it remembers only the history you resend. Lost context means the history wasn't passed, not a memory setting."
+  },
+  {
+    "id": "ex51", "number": 51, "mergedNumbers": [51],
+    "title": "stop_reason Drives the Agentic Loop",
+    "moduleId": "m4", "axisTags": ["guarantee-vs-influence"], "conceptTags": ["stop-reason"],
+    "situation": "A warranty-claim workflow needs a sequence of calls — look up the customer, then the order, then either process a refund or escalate. What should primarily decide whether the loop keeps going or stops?",
+    "approach": "Check the response's stop_reason after every call: keep looping while it's 'tool_use', and exit once it becomes 'end_turn' or another terminal value.",
+    "why": "The agentic loop is governed by the API's stop_reason field. While it's 'tool_use', the model wants to call a tool, so the loop executes it, appends the result, and continues. Once it's 'end_turn', the model considers itself done — that field is the intended control signal for the loop, not a workaround.",
+    "weakerAlternatives": [
+      { "approach": "Manually set tool_choice to 'none' once the last expected call has happened.", "reason": "A manual override, not a way to actually detect that the model considers itself finished." },
+      { "approach": "Exit the loop as soon as the response contains any text block.", "reason": "Text can appear alongside a tool-use request, so its mere presence isn't a reliable stop signal." },
+      { "approach": "Count tool calls and stop once a preconfigured maximum is reached.", "reason": "A max-call counter is a safety cap, not the primary mechanism for deciding when to continue or stop." }
+    ],
+    "takeaway": "Loop while stop_reason is 'tool_use'; exit on 'end_turn'. That field is the agent loop's real control signal — a turn cap is only a backstop."
+  },
+  {
+    "id": "ex52", "number": 52, "mergedNumbers": [52],
+    "title": "Structured Handoff Before Escalating",
+    "moduleId": "m4", "axisTags": ["guarantee-vs-influence"], "conceptTags": ["orchestration-layer"],
+    "situation": "Mid-dispute, an agent discovers a promotional-pricing error that needs manager approval — beyond what it's authorized to resolve on its own.",
+    "approach": "Compile a structured handoff — customer details, order information, and the specific issue identified — before calling the escalation tool.",
+    "why": "A good escalation hands the human a concise, structured package of exactly what matters: who the customer is, what the order was, and what the specific issue is. That lets the human act immediately without having to re-investigate from scratch, which is the whole point of escalating with context attached.",
+    "weakerAlternatives": [
+      { "approach": "Attempt the refund anyway, and only escalate if the system rejects it.", "reason": "Attempting an unauthorized refund risks a real policy or compliance violation." },
+      { "approach": "Escalate with only the customer's original message attached.", "reason": "Forces the human to redo all the diagnosis the agent had already done." },
+      { "approach": "Persist the full conversation and tool history to a database, then escalate with just a reference ID.", "reason": "Burying the key facts behind a reference ID adds friction; a focused summary is more immediately useful (a full log can still complement it, but isn't the core need)." }
+    ],
+    "takeaway": "Escalate with a structured summary — customer, order, issue — so the human can act without re-investigating."
+  },
+  {
+    "id": "ex53", "number": 53, "mergedNumbers": [53],
+    "title": "Structured, Non-Retryable Errors Plus a Friendly Message",
+    "moduleId": "m3", "axisTags": ["root-cause-vs-symptom-patch"], "conceptTags": ["structured-error"],
+    "situation": "A refund tool returns both transient technical errors (like a timeout, about 5% of calls) and permanent business errors (like 'exceeds the 30-day window', about 12% of calls) — both as plain text, so the agent wastes several turns retrying the permanent business errors that will never succeed.",
+    "approach": "Return structured errors with an explicit is_retryable:false flag for business errors, plus a customer-friendly explanation the agent can use directly in its reply.",
+    "why": "This solves two problems at once: the explicit retryable flag stops the agent wasting turns on permanent business errors, and the customer-friendly explanation improves what the customer actually sees — marking retryability explicitly rather than making the model guess at it.",
+    "weakerAlternatives": [
+      { "approach": "Auto-retry technical errors at the tool level, and pass business errors through untouched.", "reason": "Helps reliability for the technical errors, but leaves the customer-facing message quality completely unaddressed." },
+      { "approach": "Add a mandatory eligibility-check tool that must run before the refund tool.", "reason": "Adds an extra round-trip, and still needs structured results itself to actually be useful." },
+      { "approach": "Add few-shot examples teaching the model to distinguish retryable from non-retryable errors by parsing the text.", "reason": "Parsing error text is brittle, and doesn't improve the customer-facing explanation either." }
+    ],
+    "takeaway": "Return structured errors with an explicit retryable flag and a user-friendly message — this stops wasted retries and improves customer replies together."
+  },
+  {
+    "id": "ex54", "number": 54, "mergedNumbers": [54],
+    "title": "Hooks Enforce Hard Compliance Rules",
+    "moduleId": "m1", "axisTags": ["guarantee-vs-influence"], "conceptTags": ["hook", "pretooluse-hook"],
+    "situation": "A compliance rule requires that refunds over $500 always auto-escalate to a human rather than being left to model discretion. Despite clear prompt instructions, about 3% of high-value refunds are still being processed directly.",
+    "approach": "Add a hook that intercepts the refund tool call: if the amount exceeds $500, block it and invoke human escalation instead.",
+    "why": "A hard compliance rule needs a deterministic gate. A hook intercepting the tool call and blocking any refund over the threshold enforces the rule 100% of the time, independent of the model's judgment — compliance guarantees belong in code, not in prompt wording.",
+    "weakerAlternatives": [
+      { "approach": "Add few-shot examples showing escalation at amounts just below, at, and above the threshold.", "reason": "Examples reduce the failure rate but never eliminate it entirely — still probabilistic." },
+      { "approach": "Use even stronger, more emphatic system-prompt language.", "reason": "The same probabilistic approach that already failed to reach 100%, just phrased more forcefully." },
+      { "approach": "Modify the refund tool itself to return an error above the threshold, asking the agent to escalate.", "reason": "Closer, but the agent could still choose not to call the tool at all or mishandle the resulting error — a hook intercepts the action itself for a firmer guarantee." }
+    ],
+    "takeaway": "Non-negotiable compliance rules need a hook (a deterministic block), never just prompt emphasis."
+  },
+  {
+    "id": "ex55", "number": 55, "mergedNumbers": [55],
+    "title": "Prefer the Freshest Data on Resume",
+    "moduleId": "m2", "axisTags": ["preserve-vs-reset-context"], "conceptTags": ["resume-flag"],
+    "situation": "A customer returns 4 hours later to the same dispute. The old 32-turn session still has a stale 'pending' status recorded from a tool call; on resume, the agent keeps citing that outdated status even after fresh tool calls return updated information.",
+    "approach": "Resume with the full history, plus a system instruction to always prefer the most recent tool result whenever the same tool has been called more than once.",
+    "why": "The goal is to keep conversation continuity while making sure current data wins. Resuming with full history plus an explicit instruction to trust the newest duplicate tool result resolves the staleness directly while preserving everything else — targeting the exact failure (old data vs. new) without discarding useful context.",
+    "weakerAlternatives": [
+      { "approach": "Resume, but filter out all previous tool-result messages so the agent is forced to re-fetch everything.", "reason": "Loses useful context and forces re-fetching everything, not just the specific stale bits." },
+      { "approach": "Start a brand-new session and inject a structured summary of the issue, actions, and status before making fresh tool calls.", "reason": "Discards a rich 32-turn history unnecessarily when the fix could be much smaller." },
+      { "approach": "Resume and automatically re-call every previously-used tool at the start of the session.", "reason": "Wasteful, and may re-run tools that aren't even relevant to the current question." }
+    ],
+    "takeaway": "On resume with stale duplicates in the history, keep the history but instruct the agent to trust the most recent tool result."
+  },
+  {
+    "id": "ex56", "number": 56, "mergedNumbers": [56],
+    "title": "The Model Reasons Over Tool Results to Choose the Next Step",
+    "moduleId": "m4", "axisTags": ["guarantee-vs-influence"], "conceptTags": []
+    ,
+    "situation": "An order-lookup tool returns 'purchased 45 days ago.' How does the agentic loop actually decide whether to process a refund or escalate to a human next?",
+    "approach": "The order details get added to the conversation, and the model reasons over them to choose which action makes sense.",
+    "why": "In an agentic loop, tool results are appended to the conversation and the model reasons over them to pick the next action. Seeing '45 days ago,' the model itself weighs whether policy allows a refund or requires escalation — flexible reasoning over results, not a hard-coded router, is the defining behavior of this kind of loop.",
+    "weakerAlternatives": [
+      { "approach": "Use a pre-configured decision tree that maps order attributes directly to specific tool calls.", "reason": "A fixed decision tree removes exactly the reasoning that agentic loops are built to provide." },
+      { "approach": "Have the agent execute a tool sequence that was fully planned out at the very start.", "reason": "Pre-planning the whole sequence upfront contradicts the react-to-results nature of the loop." },
+      { "approach": "Have the orchestration layer route based only on the order's status field.", "reason": "Hard-coding routing on a single field bypasses the model entirely and is brittle to any nuance." }
+    ],
+    "takeaway": "Agentic loops feed tool results back to the model, which reasons about the next step — it isn't a hard-coded router."
+  },
+  {
+    "id": "ex57", "number": 57, "mergedNumbers": [57],
+    "title": "Tool Description Prevents Parameter Fabrication",
+    "moduleId": "m3", "axisTags": ["root-cause-vs-symptom-patch"], "conceptTags": ["mcp-tool"],
+    "situation": "For a request like 'refund for my recent purchase,' the agent calls the refund tool immediately with a fabricated order ID instead of first looking the order up — and the refund fails on the fake ID.",
+    "approach": "Update the refund tool's description to state explicitly that its order ID parameter must come from a prior lookup call, and must never be assumed or invented.",
+    "why": "The root cause is that the tool's description never told the model where that ID actually has to come from, so it invented one. Stating the dependency directly in the description instructs the model to call the lookup tool first — fixing the tool's contract fixes the behavior at its source.",
+    "weakerAlternatives": [
+      { "approach": "Pre-parse incoming messages for order IDs and inject any found into context.", "reason": "Only helps when an ID happens to be present in the message — here there isn't one to extract." },
+      { "approach": "Switch tool_choice from 'auto' to 'any' so some tool call is always forced.", "reason": "Just forces some tool call — it wouldn't stop the model from fabricating the parameter itself." },
+      { "approach": "Add server-side validation that the order ID exists, returning an error if it doesn't.", "reason": "Catches the bad ID after the fact, but doesn't stop the agent from fabricating and failing repeatedly." }
+    ],
+    "takeaway": "Parameter fabrication is usually a tool-description gap — state where each parameter must come from, and that it must not be invented."
+  },
+  {
+    "id": "ex58", "number": 58, "mergedNumbers": [58],
+    "title": "Instructive, Type-Specific Error Messages",
+    "moduleId": "m3", "axisTags": ["root-cause-vs-symptom-patch"], "conceptTags": ["structured-error"],
+    "situation": "An order-lookup tool catches every exception and returns the same flat message: 'Tool execution failed.' The agent either retries identically until it hits the turn limit, or escalates immediately — neither of which fits every situation.",
+    "approach": "Return error-type-specific messages, such as 'Order not found — try looking up by customer or searching by phone' versus 'Database query timeout (transient) — retry should succeed.'",
+    "why": "The documented recommendation is to write instructive error messages that say what went wrong and what to try next. Type-specific messages — a 'not found' error suggesting an alternative path, versus a 'transient timeout' error indicating a retry will likely work — give the model the exact cues needed to choose the right recovery.",
+    "weakerAlternatives": [
+      { "approach": "Remove the error flag and return the message as normal content instead.", "reason": "Hides the fact that a failure actually occurred, which can confuse how the loop handles it." },
+      { "approach": "Add a loop step that intercepts errors, classifies them into categories, and appends a recommendation.", "reason": "Works, but isn't what the documentation actually prescribes, and moves judgment out of the message the model directly reads." },
+      { "approach": "Retry with exponential backoff inside the tool itself, surfacing only the final failure.", "reason": "Handles transient errors fine, but leaves an 'order not found' case with no actionable guidance for the model at all." }
+    ],
+    "takeaway": "Follow the documented guidance: return instructive, error-type-specific messages telling the model what happened and what to try next."
+  },
+  {
+    "id": "ex59", "number": 59, "mergedNumbers": [59],
+    "title": "Judgment-Based Escalation Criteria",
+    "moduleId": "m4", "axisTags": ["guarantee-vs-influence"], "conceptTags": [],
+    "situation": "Deciding when an agent should escalate to a human. Which trigger most reliably catches the cases that genuinely need a person?",
+    "approach": "Escalate when the customer explicitly requests a human, the issue requires a policy exception, or the agent genuinely can't make further progress.",
+    "why": "Genuine need for a human is contextual, so the criteria should capture the real underlying reasons: an explicit ask, a situation needing authority the agent lacks, or a real impasse. These judgment-based conditions map to actual 'needs a human' situations far better than rigid proxies.",
+    "weakerAlternatives": [
+      { "approach": "Use a rules engine mapping issue types, customer segments, and products directly to escalation, removing model judgment entirely.", "reason": "A pure rules engine can't anticipate every situation and mishandles novel cases that genuinely need judgment." },
+      { "approach": "Trigger escalation from a sentiment-analysis frustration score threshold.", "reason": "Frustration isn't the same as needing a human — a calm customer can still need escalation, and an annoyed one may not." },
+      { "approach": "Escalate automatically after three consecutive failed tool calls.", "reason": "A fixed failure count is a crude proxy that both over-escalates and under-escalates depending on the actual situation." }
+    ],
+    "takeaway": "Escalate on meaningful, judgment-based conditions (explicit request, policy exception, genuine impasse), not rigid proxies like sentiment scores or failure counters."
+  },
+  {
+    "id": "ex60", "number": 60, "mergedNumbers": [60],
+    "title": "Structured Persistence of Key Facts Under Context Limits",
+    "moduleId": "m2", "axisTags": ["preserve-vs-reset-context"], "conceptTags": ["context-window"],
+    "situation": "Three separate issues have unfolded over 45 turns of a conversation — a refund, then a subscription question, then a payment update. At turn 48, with context nearly full, the customer asks 'what happened with my refund?'",
+    "approach": "Extract and persist the key structured facts for each issue — order IDs, amounts, statuses — into a separate, durable context layer as the conversation goes.",
+    "why": "To keep all three issues answerable even as context fills up, the key structured facts per issue need to survive independently of the raw transcript. Those compact records let the agent answer 'what happened with my refund?' precisely, even after the original turns describing it have aged out of the window.",
+    "weakerAlternatives": [
+      { "approach": "Rely on tools to re-fetch information on demand whenever an earlier issue gets referenced again.", "reason": "Only works if a tool can actually retrieve it and the right identifiers are still known — exactly what risks being lost." },
+      { "approach": "Use a sliding window that keeps only the most recent 30 turns.", "reason": "A 30-turn window would drop the refund issue (turns 1 through 15) entirely — the very thing being asked about." },
+      { "approach": "Summarize earlier turns into a narrative, keeping full history only for the currently active issue.", "reason": "A narrative summary is lossy and less reliable than structured fields for exact IDs, amounts, and statuses." }
+    ],
+    "takeaway": "Under context pressure, extract and persist key facts as structured records so every issue stays answerable regardless of what ages out."
+  }
+]

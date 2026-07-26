@@ -1,0 +1,45 @@
+---
+import ConfidenceBadge from "./ConfidenceBadge.astro";
+import { linkify } from "../lib/linkify.js";
+
+interface Props {
+  concept: any;
+}
+const { concept } = Astro.props as Props;
+const opts = { excludeId: concept.id };
+---
+
+<div class="card glossary-entry" id={concept.id}>
+  <div class="example-head">
+    <h3 style="margin-bottom:0.4rem">{concept.term}</h3>
+    <ConfidenceBadge level={concept.confidence} />
+  </div>
+
+  <div class="mode-block plain-only">
+    <span class="mode-label">Plain language</span>
+    <p style="margin:0" set:html={linkify(concept.plain, opts)} />
+  </div>
+  <div class="mode-block technical-only">
+    <span class="mode-label">Technical</span>
+    <p style="margin:0" set:html={linkify(concept.technical, opts)} />
+  </div>
+
+  <div class="example-field">
+    <h4>Why it matters</h4>
+    <p set:html={linkify(concept.why, opts)} />
+  </div>
+
+  {concept.guideNote && (
+    <div class="guide-note">
+      <strong>Verification note —</strong> {concept.guideNote}
+    </div>
+  )}
+
+  {concept.officialLinks && concept.officialLinks.length > 0 && (
+    <div class="official-links">
+      {concept.officialLinks.map((l: any) => (
+        <a href={l.url} target="_blank" rel="noopener">{l.label}</a>
+      ))}
+    </div>
+  )}
+</div>

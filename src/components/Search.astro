@@ -1,0 +1,143 @@
+---
+import { buildSearchIndex } from "../lib/content.js";
+const index = buildSearchIndex();
+---
+
+<button id="search-launch" type="button" aria-haspopup="dialog" aria-controls="search-dialog">
+  <span aria-hidden="true">⌕</span> Search the guide <kbd>/</kbd>
+</button>
+
+<dialog id="search-dialog" aria-label="Search CCAF reference">
+  <div class="search-input-row">
+    <span aria-hidden="true">⌕</span>
+    <input
+      id="search-input"
+      type="text"
+      placeholder="Search concepts, examples, glossary…"
+      autocomplete="off"
+      spellcheck="false"
+    />
+    <button id="search-close" type="button" aria-label="Close search">Esc</button>
+  </div>
+  <div id="search-results"></div>
+</dialog>
+
+<script type="application/json" id="search-data" set:html={JSON.stringify(index)} />
+
+<script>
+  function initSearch() {
+    const dialog = document.getElementById("search-dialog") as HTMLDialogElement | null;
+    const launch = document.getElementById("search-launch");
+    const closeBtn = document.getElementById("search-close");
+    const input = document.getElementById("search-input") as HTMLInputElement | null;
+    const results = document.getElementById("search-results");
+    const dataEl = document.getElementById("search-data");
+    if (!dialog || !launch || !input || !results || !dataEl) return;
+
+    const items: Array<{ type: string; title: string; url: string; snippet: string; text: string }> = JSON.parse(
+      dataEl.textContent || "[]"
+    );
+
+    let activeIndex = -1;
+    let currentResults: typeof items = [];
+
+    function score(item: (typeof items)[number], query: string) {
+      const q = query.toLowerCase();
+      const title = item.title.toLowerCase();
+      const text = item.text.toLowerCase();
+      if (title.startsWith(q)) return 100;
+      if (title.includes(q)) return 70;
+      const idx = text.indexOf(q);
+      if (idx === -1) return -1;
+      return Math.max(10, 50 - Math.floor(idx / 10));
+    }
+
+    function render(query: string) {
+      if (!query.trim()) {
+        results.innerHTML = '<div class="search-empty">Start typing to search concepts, worked examples, cheat-sheet rows, and glossary terms.</div>';
+        currentResults = [];
+        activeIndex = -1;
+        return;
+      }
+      const scored = items
+        .map((item) => ({ item, s: score(item, query) }))
+        .filter((x) => x.s > 0)
+        .sort((a, b) => b.s - a.s)
+        .slice(0, 25)
+        .map((x) => x.item);
+      currentResults = scored;
+      activeIndex = scored.length ? 0 : -1;
+      if (!scored.length) {
+        results.innerHTML = '<div class="search-empty">No matches. Try a different term.</div>';
+        return;
+      }
+      results.innerHTML = scored
+        .map(
+          (item, i) => `
+        <a class="search-result${i === 0 ? " active" : ""}" href="${item.url}" data-idx="${i}">
+          <div class="sr-type">${item.type}</div>
+          <div class="sr-title">${item.title}</div>
+          <div class="sr-snippet">${item.snippet}</div>
+        </a>`
+        )
+        .join("");
+    }
+
+    function updateActive() {
+      const nodes = results.querySelectorAll<HTMLAnchorElement>(".search-result");
+      nodes.forEach((n, i) => n.classList.toggle("active", i === activeIndex));
+      nodes[activeIndex]?.scrollIntoView({ block: "nearest" });
+    }
+
+    function open() {
+      dialog.showModal();
+      input.value = "";
+      render("");
+      requestAnimationFrame(() => input.focus());
+    }
+    function close() {
+      dialog.close();
+    }
+
+    launch.addEventListener("click", open);
+    closeBtn?.addEventListener("click", close);
+    dialog.addEventListener("click", (e) => {
+      if (e.target === dialog) close();
+    });
+    input.addEventListener("input", () => render(input.value));
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowDown") {
+        e.preventDefault();
+        if (currentResults.length) {
+          activeIndex = (activeIndex + 1) % currentResults.length;
+          updateActive();
+        }
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        if (currentResults.length) {
+          activeIndex = (activeIndex - 1 + currentResults.length) % currentResults.length;
+          updateActive();
+        }
+      } else if (e.key === "Enter") {
+        const target = currentResults[activeIndex];
+        if (target) {
+          window.location.href = target.url;
+        }
+      }
+    });
+
+    document.addEventListener("keydown", (e) => {
+      const tag = (e.target as HTMLElement)?.tagName;
+      const typing = tag === "INPUT" || tag === "TEXTAREA" || (e.target as HTMLElement)?.isContentEditable;
+      if (e.key === "/" && !typing && !dialog.open) {
+        e.preventDefault();
+        open();
+      }
+      if (e.key === "Escape" && dialog.open) {
+        close();
+      }
+    });
+  }
+  initSearch();
+  document.addEventListener("astro:page-load", initSearch);
+</script>

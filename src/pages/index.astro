@@ -1,0 +1,98 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import AxisBadge from "../components/AxisBadge.astro";
+import { modules, axes } from "../lib/content.js";
+---
+
+<BaseLayout title="Home" activeNav="home">
+  <section class="hero">
+    <p class="eyebrow">Unofficial reference site</p>
+    <h1>A reference guide to Claude Code &amp; agent-building judgment</h1>
+    <p class="lead">
+      This site explains the concepts behind building well with Claude Code, the Claude Agent SDK, and the
+      Claude API — CLAUDE.md and hooks, MCP tool design, agentic loops, structured extraction, and more. It's
+      based on a third-party study guide sometimes called "CCAF" prep material, reframed here as a pure
+      explainer: no quizzes, no hidden answers — every idea and every worked example is fully visible, with a
+      plain-language mode for non-engineers and a technical mode for engineers.
+    </p>
+    <div class="pill-row">
+      <a class="btn" href="/concepts/">Browse the concepts →</a>
+      <a class="btn" href="/cheatsheet/">Jump to the cheat sheet →</a>
+      <a class="btn" href="/examples/">See worked examples →</a>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <h2 class="mt-0">The five recurring decision axes</h2>
+      <p>Nearly everything on this site reduces to one of these five judgment calls.</p>
+    </div>
+    <div class="grid grid-2">
+      {axes.map((a) => (
+        <div class="axis-legend-item" id={`axis-${a.id}`}>
+          <AxisBadge id={a.id} />
+          <div>
+            <p class="mt-0" style="margin-bottom:0.3rem"><strong>{a.short}</strong></p>
+            <p class="text-muted" style="margin:0">{a.description}</p>
+          </div>
+        </div>
+      ))}
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <h2 class="mt-0">Six teaching sections</h2>
+      <p>Read these first — every worked example illustrates one of these.</p>
+    </div>
+    <div class="grid grid-3">
+      {modules.map((m) => (
+        <a class="card" href={`/concepts/${m.slug}/`} style="text-decoration:none; color:inherit; display:block;">
+          <p class="text-faint" style="margin:0 0 0.3rem; font-size:0.8rem; font-weight:700; text-transform:uppercase; letter-spacing:0.06em;">
+            Module {m.number}
+          </p>
+          <h3 style="margin-bottom:0.4rem">{m.title}</h3>
+          <p class="text-muted" style="margin:0">{m.oneLiner}</p>
+        </a>
+      ))}
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <h2 class="mt-0">How to use this site as a reference</h2>
+    </div>
+    <div class="grid grid-2">
+      <div class="card">
+        <h3>Concepts</h3>
+        <p class="text-muted">
+          One page per module. Every idea has a plain-language explanation and a technical explanation — toggle
+          between them with the switch in the header, which applies site-wide. Jargon is underlined; hover or
+          tap it for an inline definition.
+        </p>
+      </div>
+      <div class="card">
+        <h3>Cheat sheet</h3>
+        <p class="text-muted">
+          A searchable, filterable "if you see this → do that" table. Good for a fast lookup once you already
+          know the concepts.
+        </p>
+      </div>
+      <div class="card">
+        <h3>Worked examples</h3>
+        <p class="text-muted">
+          58 unique reference scenarios (two duplicate pairs from the source guide were merged), each fully
+          expanded: the situation, the recommended approach, why it works, and the weaker approaches people
+          often try instead — all visible at once, filterable by module or decision axis.
+        </p>
+      </div>
+      <div class="card">
+        <h3>Glossary</h3>
+        <p class="text-muted">
+          Every defined term in one place, plain and technical definitions side by side, linked back to where
+          it's used.
+        </p>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

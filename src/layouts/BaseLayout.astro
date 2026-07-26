@@ -1,0 +1,58 @@
+---
+import "../styles/global.css";
+import Search from "../components/Search.astro";
+import ModeToggle from "../components/ModeToggle.astro";
+import ThemeToggle from "../components/ThemeToggle.astro";
+import Footer from "../components/Footer.astro";
+
+interface Props {
+  title: string;
+  description?: string;
+  activeNav?: string;
+}
+const { title, description = "An unofficial, cross-checked reference to Claude Code & agent-building concepts.", activeNav } = Astro.props as Props;
+---
+
+<!doctype html>
+<html lang="en" data-mode="plain">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title} · CCAF Reference</title>
+    <meta name="description" content={description} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <script is:inline>
+      (function () {
+        var m = localStorage.getItem("ccaf-mode") || "plain";
+        document.documentElement.dataset.mode = m;
+        var t = localStorage.getItem("ccaf-theme");
+        if (t && t !== "system") document.documentElement.setAttribute("data-theme", t);
+      })();
+    </script>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="site-header-inner">
+        <a class="brand" href="/">CCAF <span>Reference</span></a>
+        <nav class="main-nav" aria-label="Primary">
+          <a href="/" aria-current={activeNav === "home" ? "page" : undefined}>Home</a>
+          <a href="/concepts/" aria-current={activeNav === "concepts" ? "page" : undefined}>Concepts</a>
+          <a href="/cheatsheet/" aria-current={activeNav === "cheatsheet" ? "page" : undefined}>Cheat Sheet</a>
+          <a href="/examples/" aria-current={activeNav === "examples" ? "page" : undefined}>Worked Examples</a>
+          <a href="/glossary/" aria-current={activeNav === "glossary" ? "page" : undefined}>Glossary</a>
+        </nav>
+        <div class="header-controls">
+          <Search />
+          <ModeToggle />
+          <ThemeToggle />
+        </div>
+      </div>
+    </header>
+    <main>
+      <div class="container">
+        <slot />
+      </div>
+    </main>
+    <Footer />
+  </body>
+</html>

@@ -1,0 +1,112 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import AxisBadge from "../components/AxisBadge.astro";
+import ModuleBadge from "../components/ModuleBadge.astro";
+import { cheatsheet, axes, modules } from "../lib/content.js";
+import { linkify } from "../lib/linkify.js";
+---
+
+<BaseLayout title="Cheat Sheet" activeNav="cheatsheet" description="A one-page, filterable decision table: if you see this, the right approach is that.">
+  <section class="hero" style="padding-top:0">
+    <p class="eyebrow">Lookup table</p>
+    <h1>Cheat sheet</h1>
+    <p class="lead">
+      When a situation matches the trigger on the left, the approach on the right is almost always right. Filter
+      by decision axis or module to narrow the table down.
+    </p>
+  </section>
+
+  <div class="filter-bar" id="filter-bar">
+    <span class="text-faint" style="font-size:0.8rem;">Axis:</span>
+    {axes.map((a) => (
+      <button class="filter-chip" type="button" data-filter-axis={a.id} aria-pressed="false">{a.label}</button>
+    ))}
+    <span class="text-faint" style="font-size:0.8rem; margin-left:0.5rem;">Module:</span>
+    {modules.filter((m) => m.id !== "m0").map((m) => (
+      <button class="filter-chip" type="button" data-filter-module={m.id} aria-pressed="false">{m.title}</button>
+    ))}
+    <button class="filter-clear" id="filter-clear" type="button">Clear filters</button>
+  </div>
+
+  <div style="overflow-x:auto">
+    <table class="cheat-table" id="cheat-table">
+      <thead>
+        <tr>
+          <th>If you see…</th>
+          <th>…then the approach is</th>
+        </tr>
+      </thead>
+      <tbody>
+        {cheatsheet.map((row) => (
+          <tr id={row.id} data-axes={row.axisTags.join(",")} data-modules={row.moduleIds.join(",")}>
+            <td class="cs-trigger" set:html={linkify(row.trigger, { only: row.conceptTags })} />
+            <td>
+              <span set:html={linkify(row.approach, { only: row.conceptTags })} />
+              <div class="cs-tags">
+                {row.moduleIds.map((mid: string) => <ModuleBadge id={mid} />)}
+                {row.axisTags.map((a: string) => <AxisBadge id={a} compact />)}
+              </div>
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+    <p id="no-rows" class="search-empty" style="display:none">No cheat-sheet rows match the selected filters.</p>
+  </div>
+</BaseLayout>
+
+<script>
+  function initFilters() {
+    const bar = document.getElementById("filter-bar");
+    const table = document.getElementById("cheat-table");
+    const noRows = document.getElementById("no-rows");
+    if (!bar || !table || !noRows) return;
+
+    const activeAxes = new Set<string>();
+    const activeModules = new Set<string>();
+
+    function apply() {
+      const rows = table.querySelectorAll<HTMLTableRowElement>("tbody tr");
+      let visible = 0;
+      rows.forEach((row) => {
+        const rowAxes = (row.dataset.axes || "").split(",");
+        const rowModules = (row.dataset.modules || "").split(",");
+        const axisOk = activeAxes.size === 0 || rowAxes.some((a) => activeAxes.has(a));
+        const modOk = activeModules.size === 0 || rowModules.some((m) => activeModules.has(m));
+        const show = axisOk && modOk;
+        row.style.display = show ? "" : "none";
+        if (show) visible++;
+      });
+      noRows.style.display = visible === 0 ? "block" : "none";
+    }
+
+    bar.querySelectorAll<HTMLButtonElement>("[data-filter-axis]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = btn.dataset.filterAxis!;
+        const pressed = btn.getAttribute("aria-pressed") === "true";
+        btn.setAttribute("aria-pressed", String(!pressed));
+        if (pressed) activeAxes.delete(id);
+        else activeAxes.add(id);
+        apply();
+      });
+    });
+    bar.querySelectorAll<HTMLButtonElement>("[data-filter-module]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = btn.dataset.filterModule!;
+        const pressed = btn.getAttribute("aria-pressed") === "true";
+        btn.setAttribute("aria-pressed", String(!pressed));
+        if (pressed) activeModules.delete(id);
+        else activeModules.add(id);
+        apply();
+      });
+    });
+    document.getElementById("filter-clear")?.addEventListener("click", () => {
+      activeAxes.clear();
+      activeModules.clear();
+      bar.querySelectorAll<HTMLButtonElement>("[aria-pressed]").forEach((b) => b.setAttribute("aria-pressed", "false"));
+      apply();
+    });
+  }
+  initFilters();
+  document.addEventListener("astro:page-load", initFilters);
+</script>

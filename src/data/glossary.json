@@ -1,0 +1,219 @@
+[
+  {
+    "id": "claude-md",
+    "term": "CLAUDE.md",
+    "plain": "A file that Claude automatically reads before every task in a project — like a standing set of house rules.",
+    "technical": "A markdown file auto-loaded into context for every Claude Code session in that project/directory; nested subdirectory CLAUDE.md files load only when Claude works in that subdirectory.",
+    "moduleIds": ["m1"]
+  },
+  {
+    "id": "hook",
+    "term": "Hook",
+    "plain": "A piece of real code that runs automatically at a specific moment, guaranteed — unlike an instruction, it can't be skipped or forgotten.",
+    "technical": "Claude Code executes hooks as shell commands/scripts at defined lifecycle points (e.g. PreToolUse, PostToolUse, Stop). Hooks are deterministic and run independent of model judgment.",
+    "moduleIds": ["m1", "m4"]
+  },
+  {
+    "id": "pretooluse-hook",
+    "term": "PreToolUse hook",
+    "plain": "A checkpoint that runs right before Claude uses a tool, able to block that action entirely.",
+    "technical": "A hook type that fires before a tool call executes; can inspect the proposed call and block or modify it before it runs.",
+    "moduleIds": ["m1"]
+  },
+  {
+    "id": "posttooluse-hook",
+    "term": "PostToolUse hook",
+    "plain": "A checkpoint that runs right after Claude uses a tool, e.g. to automatically clean up or format whatever just changed.",
+    "technical": "A hook type that fires after a tool call completes, commonly used to run formatters/linters on files that were just edited.",
+    "moduleIds": ["m1"]
+  },
+  {
+    "id": "stop-hook",
+    "term": "Stop hook",
+    "plain": "A checkpoint that runs when the agent thinks it's finished, as a last check before it actually stops.",
+    "technical": "A hook type that fires when the agent attempts to end its turn/session, useful for enforcing end-of-task conditions.",
+    "moduleIds": ["m1"]
+  },
+  {
+    "id": "permissions-deny",
+    "term": "permissions.deny",
+    "plain": "A settings list that just outright forbids certain actions, no custom code needed.",
+    "technical": "A declarative permission rule in Claude Code settings that blocks matching tool calls/paths outright — the bluntest guarantee mechanism, requiring no hook script.",
+    "moduleIds": ["m1"]
+  },
+  {
+    "id": "slash-command",
+    "term": "Slash command",
+    "plain": "A saved chunk of instructions you can pull up on demand by typing /something, instead of retyping or pasting it every time.",
+    "technical": "A user-invoked command (e.g. /review) that injects a predefined instruction block into the conversation on demand.",
+    "moduleIds": ["m1"]
+  },
+  {
+    "id": "skill",
+    "term": "Skill",
+    "plain": "A more substantial, shared workflow file the whole team can use and improve together, saved to the project so everyone gets it.",
+    "technical": "A self-contained, version-controlled workflow defined in .claude/skills/<name>/SKILL.md, invokable and iterated on by the whole team via source control.",
+    "moduleIds": ["m1"]
+  },
+  {
+    "id": "subagent",
+    "term": "Subagent",
+    "plain": "A separate assistant with its own clean memory, used when a task is big or messy enough to deserve its own isolated workspace.",
+    "technical": "A separately-invoked agent instance (via the Agent/Task tool) with an independent context window, its own system prompt and tool access.",
+    "moduleIds": ["m1", "m2"]
+  },
+  {
+    "id": "mcp",
+    "term": "MCP (Model Context Protocol)",
+    "plain": "A standard way to connect outside systems and data to an AI agent.",
+    "technical": "An open protocol for connecting external tools, data sources, and prompt templates to an AI application via a standardized server interface.",
+    "moduleIds": ["m3"]
+  },
+  {
+    "id": "mcp-tool",
+    "term": "MCP tool",
+    "plain": "An action the model can actively choose to call, like 'look up this order' or 'send this refund.'",
+    "technical": "A model-callable action exposed by an MCP server, described via a name, description, and input schema, selected by the model based on its description.",
+    "moduleIds": ["m3"]
+  },
+  {
+    "id": "mcp-resource",
+    "term": "MCP resource",
+    "plain": "A piece of data you manually attach to the conversation with an @-mention — not something the model calls on its own.",
+    "technical": "Data exposed by an MCP server that is attached to context via explicit @-mention, distinct from tools (which the model calls) and prompts (which the user invokes).",
+    "moduleIds": ["m3"]
+  },
+  {
+    "id": "mcp-prompt",
+    "term": "MCP prompt",
+    "plain": "A saved template you invoke yourself, the same way you'd use a slash command.",
+    "technical": "A user-invoked template exposed by an MCP server, surfaced in Claude Code as a slash command in the form /mcp__servername__promptname, with arguments passed after the command name.",
+    "moduleIds": ["m3"]
+  },
+  {
+    "id": "mcp-json",
+    "term": ".mcp.json",
+    "plain": "The shared, project-level file listing MCP servers everyone on the team gets.",
+    "technical": "The project-scoped MCP server configuration file, checked into version control and shared with anyone who checks out the project.",
+    "moduleIds": ["m1", "m3"]
+  },
+  {
+    "id": "user-claude-json",
+    "term": "~/.claude.json",
+    "plain": "Your own personal, private configuration file — not shared with the team.",
+    "technical": "The user/home-directory-scoped configuration file (personal MCP servers, personal settings), private to the individual machine/user.",
+    "moduleIds": ["m1", "m3"]
+  },
+  {
+    "id": "context-window",
+    "term": "Context window",
+    "plain": "The model's working memory for the current conversation — everything it can 'see' right now. It's limited, and it can get crowded.",
+    "technical": "The finite token budget available to the model per request, containing the full conversation history, system prompt, tool definitions, and any loaded files/CLAUDE.md content.",
+    "moduleIds": ["m2", "m4"]
+  },
+  {
+    "id": "context-degradation",
+    "term": "Context degradation",
+    "plain": "What happens when the working memory gets so full that answers start getting vaguer and more generic instead of specific.",
+    "technical": "A decline in response quality/specificity as context fills, evidenced by the model falling back to generic patterns rather than citing the specific artifacts it previously discovered.",
+    "moduleIds": ["m2"]
+  },
+  {
+    "id": "plan-mode",
+    "term": "Plan mode",
+    "plain": "A mode where Claude maps out a strategy and shows it to you before making any actual changes.",
+    "technical": "A Claude Code mode in which the agent explores and proposes an implementation strategy for human review before any file modifications are made.",
+    "moduleIds": ["m2"]
+  },
+  {
+    "id": "continue-flag",
+    "term": "--continue",
+    "plain": "Picks up your most recent conversation, whatever it was.",
+    "technical": "A Claude Code CLI flag that resumes the most recently active session.",
+    "moduleIds": ["m2"]
+  },
+  {
+    "id": "resume-flag",
+    "term": "--resume <name>",
+    "plain": "Jumps back into one specific, named conversation, even if you've had others since.",
+    "technical": "A Claude Code CLI flag that resumes a specific session by name or identifier, rather than defaulting to the most recent.",
+    "moduleIds": ["m2"]
+  },
+  {
+    "id": "fork-session",
+    "term": "Session forking",
+    "plain": "Splitting one conversation into two independent copies that both remember everything up to that point, then develop separately.",
+    "technical": "Branching an existing session's accumulated context into two independent continuations for side-by-side comparison of approaches. Naming/exact mechanism varies by product surface (Claude Code CLI vs. Agent SDK) — verify current syntax before relying on it.",
+    "moduleIds": ["m2"]
+  },
+  {
+    "id": "stop-reason",
+    "term": "stop_reason",
+    "plain": "A field in the model's response that tells your code what to do next — keep looping, or stop.",
+    "technical": "A field on the Messages API response indicating why the model stopped generating: 'tool_use' (wants to call a tool), 'end_turn' (finished), among other terminal values.",
+    "moduleIds": ["m4"]
+  },
+  {
+    "id": "tool-choice",
+    "term": "tool_choice",
+    "plain": "A setting that lets you force the model to call a specific tool, force it to call some tool, or let it decide freely.",
+    "technical": "An API parameter controlling tool selection: a specific named tool ({type:'tool', name:'...'}), 'any' (some tool must be called), or 'auto' (model decides). The order of tools in the tools array does not reliably influence selection.",
+    "moduleIds": ["m4"]
+  },
+  {
+    "id": "stateless-model-term",
+    "term": "Statelessness",
+    "plain": "The model has no memory of its own between requests — it only 'knows' what you include in the current message.",
+    "technical": "The API holds no server-side conversation state; the full message history must be resent on every request for the model to have access to prior turns.",
+    "moduleIds": ["m4"]
+  },
+  {
+    "id": "orchestration-layer",
+    "term": "Orchestration layer",
+    "plain": "The code wrapped around the model that enforces rules the model itself can't be trusted to guarantee.",
+    "technical": "Code surrounding the agentic loop (outside the model's own reasoning) responsible for enforcing deterministic guarantees — e.g. checking final state and force-escalating, or gating specific tool calls.",
+    "moduleIds": ["m4"]
+  },
+  {
+    "id": "schema",
+    "term": "Schema",
+    "plain": "A precise description of what shape a piece of data must have — which fields exist, what type each one is, and which are required.",
+    "technical": "A formal (often JSON Schema-based) specification of a data structure's fields, types, and required/optional status, used both for tool input definitions and structured extraction targets.",
+    "moduleIds": ["m3", "m5"]
+  },
+  {
+    "id": "tool-function-schema-extraction",
+    "term": "Tool/function schema (for extraction)",
+    "plain": "Defining a fake 'tool' whose only job is to hold your desired output shape, so the model's own tool-calling mechanism enforces the structure for you.",
+    "technical": "Using a tool definition's input_schema as the target extraction structure and reading the resulting tool_use.input, rather than prompting for JSON text and parsing it — types/required fields are enforced by construction.",
+    "moduleIds": ["m3", "m5"]
+  },
+  {
+    "id": "few-shot-examples",
+    "term": "Few-shot examples",
+    "plain": "A couple of worked examples shown to the model demonstrating exactly how you want a tricky, recurring case handled.",
+    "technical": "Example input/output pairs included in the prompt to demonstrate a specific desired behavior, especially effective for well-characterized, recurring edge cases.",
+    "moduleIds": ["m5"]
+  },
+  {
+    "id": "stratified-sampling",
+    "term": "Stratified random sampling",
+    "plain": "Regularly reviewing a fixed, random slice of even the 'trusted' output, so you can catch and measure rare mistakes over time.",
+    "technical": "An ongoing QA audit method: reviewing a fixed percentage of high-confidence outputs on a rolling basis to produce an unbiased, repeatable error-rate estimate and detect drift/patterns.",
+    "moduleIds": ["m5"]
+  },
+  {
+    "id": "structured-error",
+    "term": "Structured error metadata",
+    "plain": "An error message that tells the agent what kind of failure this was and whether trying again is even worth it, instead of just 'something went wrong.'",
+    "technical": "An error response including fields like errorCategory (transient/validation/permission), a retryable boolean, and a cause description, enabling deterministic recovery decisions.",
+    "moduleIds": ["m3", "m4"]
+  },
+  {
+    "id": "tool-consolidation",
+    "term": "Tool consolidation",
+    "plain": "Merging two tools that do overlapping things into one tool with an option, so there's no longer a wrong choice to make.",
+    "technical": "Structurally merging semantically overlapping tools into a single tool with a discriminating parameter, removing an ambiguous selection surface rather than just improving descriptions.",
+    "moduleIds": ["m3"]
+  }
+]

@@ -1,0 +1,20 @@
+---
+interface Props {
+  level: "confirmed" | "per-guide" | "needs-verification";
+}
+const { level } = Astro.props as Props;
+const label = {
+  confirmed: "Confirmed in official docs",
+  "per-guide": "Per study guide",
+  "needs-verification": "Needs verification",
+}[level];
+const title = {
+  confirmed: "Cross-checked and matches current official Anthropic documentation.",
+  "per-guide": "Reflects the study guide's framing; not independently confirmed word-for-word against official docs, but not contradicted either.",
+  "needs-verification": "The guide's exact terminology or specifics could not be fully confirmed against current official docs — verify before relying on it.",
+}[level];
+---
+
+<span class={`badge badge-confidence-${level}`} title={title}>
+  <span class="badge-dot"></span>{label}
+</span>

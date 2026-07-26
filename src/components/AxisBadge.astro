@@ -1,0 +1,16 @@
+---
+import { getAxis, axisBadgeClass } from "../lib/content.js";
+
+interface Props {
+  id: string;
+  compact?: boolean;
+}
+const { id, compact = false } = Astro.props as Props;
+const axis = getAxis(id);
+if (!axis) throw new Error(`AxisBadge: unknown axis id "${id}"`);
+const cls = axisBadgeClass(id);
+---
+
+<a href={`/#axis-${axis.id}`} class={`badge ${cls}`} title={axis.description}>
+  <span class="badge-dot"></span>{axis.label}
+</a>

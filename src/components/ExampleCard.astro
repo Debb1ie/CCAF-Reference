@@ -1,0 +1,81 @@
+---
+import AxisBadge from "./AxisBadge.astro";
+import ModuleBadge from "./ModuleBadge.astro";
+import { getGlossaryTerm } from "../lib/content.js";
+import { linkify } from "../lib/linkify.js";
+
+interface Props {
+  example: any;
+}
+const { example } = Astro.props as Props;
+const glossHits = (example.conceptTags || []).map((id: string) => getGlossaryTerm(id)).filter(Boolean);
+const linkOpts = { only: example.conceptTags && example.conceptTags.length ? example.conceptTags : undefined };
+const numberLabel =
+  example.mergedNumbers && example.mergedNumbers.length > 1
+    ? `#${example.mergedNumbers.join(" / #")}`
+    : `#${example.number}`;
+---
+
+<article class="card example-card" id={example.id} data-module={example.moduleId} data-axes={example.axisTags.join(",")}>
+  <div class="example-head">
+    <div>
+      <span class="example-number">{numberLabel}</span>
+      <h3>{example.title}</h3>
+      <div class="pill-row">
+        <ModuleBadge id={example.moduleId} />
+        {example.axisTags.map((a: string) => <AxisBadge id={a} compact />)}
+      </div>
+    </div>
+  </div>
+
+  <div class="example-field">
+    <h4>Situation</h4>
+    <p set:html={linkify(example.situation, linkOpts)} />
+  </div>
+
+  <div class="example-field">
+    <h4>Recommended approach</h4>
+    <p><strong set:html={linkify(example.approach, linkOpts)} /></p>
+  </div>
+
+  <div class="example-field">
+    <h4>Why it works</h4>
+    <p set:html={linkify(example.why, linkOpts)} />
+  </div>
+
+  <div class="example-field">
+    <h4>Weaker approaches people try — and why they fall short</h4>
+    <ul class="alt-list">
+      {example.weakerAlternatives.map((alt: any) => (
+        <li>
+          <span class="alt-approach">{alt.approach}</span>
+          <span class="alt-reason">{alt.reason}</span>
+        </li>
+      ))}
+    </ul>
+  </div>
+
+  <div class="takeaway-box"><strong>Takeaway —</strong> {example.takeaway}</div>
+
+  {glossHits.length > 0 && (
+    <div class="plain-notes plain-only">
+      <h4>Plain-language notes on the technical terms above</h4>
+      <dl>
+        {glossHits.map((g: any) => (
+          <>
+            <dt>{g.term}</dt>
+            <dd>{g.plain}</dd>
+          </>
+        ))}
+      </dl>
+    </div>
+  )}
+
+  {glossHits.length > 0 && (
+    <div class="tech-terms-row technical-only">
+      {glossHits.map((g: any) => (
+        <a href={`/glossary/#${g.id}`}>{g.term}</a>
+      ))}
+    </div>
+  )}
+</article>

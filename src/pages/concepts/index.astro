@@ -1,0 +1,31 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import AxisBadge from "../../components/AxisBadge.astro";
+import { modules } from "../../lib/content.js";
+---
+
+<BaseLayout title="Concepts" activeNav="concepts" description="The six teaching sections behind the CCAF study guide, explained plainly and technically.">
+  <section class="hero" style="padding-top:0">
+    <p class="eyebrow">Concepts</p>
+    <h1>Six teaching sections</h1>
+    <p class="lead">
+      Every worked example in this site illustrates one of the ideas below. Read a module's concepts before
+      jumping to its examples — the reasoning behind each recommended approach lives here.
+    </p>
+  </section>
+
+  <div class="grid grid-2">
+    {modules.map((m) => (
+      <div class="card card-link">
+        <p class="text-faint" style="margin:0 0 0.3rem; font-size:0.8rem; font-weight:700; text-transform:uppercase; letter-spacing:0.06em;">
+          Module {m.number} · {m.concepts.length} concepts
+        </p>
+        <h2 style="margin-bottom:0.4rem; font-size:1.35rem;"><a class="stretched-link" href={`/concepts/${m.slug}/`}>{m.title}</a></h2>
+        <p class="text-muted">{m.oneLiner}</p>
+        <div class="pill-row">
+          {m.axisTags.map((a: string) => <AxisBadge id={a} compact />)}
+        </div>
+      </div>
+    ))}
+  </div>
+</BaseLayout>

@@ -1,0 +1,93 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import ExampleCard from "../../components/ExampleCard.astro";
+import { examples, axes, modules } from "../../lib/content.js";
+---
+
+<BaseLayout title="Worked Examples" activeNav="examples" description="58 fully-expanded reference scenarios: situation, recommended approach, why it works, and weaker alternatives.">
+  <section class="hero" style="padding-top:0">
+    <p class="eyebrow">Reference library</p>
+    <h1>Worked examples</h1>
+    <p class="lead">
+      58 unique scenarios (the source guide's two duplicate pairs — numbered 9/10 and 48/49 — are merged here
+      into one entry each). Everything is expanded and visible: there's nothing to click to "reveal." Filter by
+      module or decision axis to narrow the list.
+    </p>
+  </section>
+
+  <div class="filter-bar" id="filter-bar">
+    <span class="text-faint" style="font-size:0.8rem;">Module:</span>
+    {modules.filter((m) => m.id !== "m0").map((m) => (
+      <button class="filter-chip" type="button" data-filter-module={m.id} aria-pressed="false">{m.title}</button>
+    ))}
+    <span class="text-faint" style="font-size:0.8rem; margin-left:0.5rem;">Axis:</span>
+    {axes.map((a) => (
+      <button class="filter-chip" type="button" data-filter-axis={a.id} aria-pressed="false">{a.label}</button>
+    ))}
+    <button class="filter-clear" id="filter-clear" type="button">Clear filters</button>
+    <span id="filter-count" class="text-faint" style="font-size:0.8rem; margin-left:auto;">{examples.length} examples</span>
+  </div>
+
+  <div class="stack" id="example-list">
+    {examples.map((e) => <ExampleCard example={e} />)}
+  </div>
+  <p id="no-rows" class="search-empty" style="display:none">No examples match the selected filters.</p>
+</BaseLayout>
+
+<script>
+  function initFilters() {
+    const bar = document.getElementById("filter-bar");
+    const list = document.getElementById("example-list");
+    const noRows = document.getElementById("no-rows");
+    const countEl = document.getElementById("filter-count");
+    if (!bar || !list || !noRows) return;
+
+    const activeAxes = new Set<string>();
+    const activeModules = new Set<string>();
+
+    function apply() {
+      const cards = list.querySelectorAll<HTMLElement>(".example-card");
+      let visible = 0;
+      cards.forEach((card) => {
+        const cardModule = card.dataset.module || "";
+        const cardAxes = (card.dataset.axes || "").split(",");
+        const axisOk = activeAxes.size === 0 || cardAxes.some((a) => activeAxes.has(a));
+        const modOk = activeModules.size === 0 || activeModules.has(cardModule);
+        const show = axisOk && modOk;
+        card.style.display = show ? "" : "none";
+        if (show) visible++;
+      });
+      noRows.style.display = visible === 0 ? "block" : "none";
+      if (countEl) countEl.textContent = `${visible} of ${cards.length} examples`;
+    }
+
+    bar.querySelectorAll<HTMLButtonElement>("[data-filter-axis]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = btn.dataset.filterAxis!;
+        const pressed = btn.getAttribute("aria-pressed") === "true";
+        btn.setAttribute("aria-pressed", String(!pressed));
+        if (pressed) activeAxes.delete(id);
+        else activeAxes.add(id);
+        apply();
+      });
+    });
+    bar.querySelectorAll<HTMLButtonElement>("[data-filter-module]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = btn.dataset.filterModule!;
+        const pressed = btn.getAttribute("aria-pressed") === "true";
+        btn.setAttribute("aria-pressed", String(!pressed));
+        if (pressed) activeModules.delete(id);
+        else activeModules.add(id);
+        apply();
+      });
+    });
+    document.getElementById("filter-clear")?.addEventListener("click", () => {
+      activeAxes.clear();
+      activeModules.clear();
+      bar.querySelectorAll<HTMLButtonElement>("[aria-pressed]").forEach((b) => b.setAttribute("aria-pressed", "false"));
+      apply();
+    });
+  }
+  initFilters();
+  document.addEventListener("astro:page-load", initFilters);
+</script>

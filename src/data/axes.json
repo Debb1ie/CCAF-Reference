@@ -1,0 +1,32 @@
+[
+  {
+    "id": "guarantee-vs-influence",
+    "label": "Guarantee vs. influence",
+    "short": "Must hold 100%, or just a preference?",
+    "description": "Does this rule have to hold every single time, or is it a soft preference the model can weigh against other things? Guarantees need code (hooks, permission rules, orchestration, tool schemas); preferences can live in prompts or CLAUDE.md."
+  },
+  {
+    "id": "ceremony-vs-speed",
+    "label": "Ceremony vs. speed",
+    "short": "Trivial task, or complex and interdependent?",
+    "description": "Is the task small, local, and unambiguous — or large, breaking, and spread across many files? Match the amount of process (plan mode, test suites, phased review) to the actual complexity and risk."
+  },
+  {
+    "id": "config-location",
+    "label": "Where config/knowledge lives",
+    "short": "Shared or personal? Always-on or on-demand?",
+    "description": "Every piece of configuration or guidance has a natural home: project file vs. personal file, always-loaded CLAUDE.md vs. on-demand slash command/skill, directory-wide vs. one-off @-reference."
+  },
+  {
+    "id": "preserve-vs-reset-context",
+    "label": "Preserve vs. reset context",
+    "short": "Keep hard-won understanding, or start clean?",
+    "description": "Context is a limited, degrading resource. Sometimes you want to keep everything the agent has learned (resume, fork); sometimes the understanding has decayed and a fresh, seeded context is worth more than continuity."
+  },
+  {
+    "id": "root-cause-vs-symptom-patch",
+    "label": "Fix root cause vs. patch symptom",
+    "short": "Change the tool/schema/error, or add more instructions?",
+    "description": "When something goes wrong repeatedly (wrong tool picked, fabricated parameter, malformed output), the durable fix is usually structural — a better tool description, a schema change, a clearer error — not another round of emphatic wording."
+  }
+]

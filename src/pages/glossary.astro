@@ -1,0 +1,39 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import ModuleBadge from "../components/ModuleBadge.astro";
+import { glossary } from "../lib/content.js";
+import { linkify } from "../lib/linkify.js";
+
+const sorted = [...glossary].sort((a, b) => a.term.localeCompare(b.term));
+---
+
+<BaseLayout title="Glossary" activeNav="glossary" description="Every defined term used on this site, plain and technical definitions side by side.">
+  <section class="hero" style="padding-top:0">
+    <p class="eyebrow">Reference</p>
+    <h1>Glossary</h1>
+    <p class="lead">Every technical term used across the concepts, cheat sheet, and worked examples, defined both ways.</p>
+  </section>
+
+  <div class="glossary-jump">
+    {sorted.map((g) => <a href={`#${g.id}`}>{g.term}</a>)}
+  </div>
+
+  <div class="stack">
+    {sorted.map((g) => (
+      <div class="card glossary-entry" id={g.id}>
+        <h3>{g.term}</h3>
+        <div class="mode-block plain-only">
+          <span class="mode-label">Plain language</span>
+          <p style="margin:0" set:html={linkify(g.plain, { excludeId: g.id })} />
+        </div>
+        <div class="mode-block technical-only">
+          <span class="mode-label">Technical</span>
+          <p style="margin:0" set:html={linkify(g.technical, { excludeId: g.id })} />
+        </div>
+        <div class="pill-row" style="margin-top:0.7rem">
+          {g.moduleIds.map((mid: string) => <ModuleBadge id={mid} />)}
+        </div>
+      </div>
+    ))}
+  </div>
+</BaseLayout>
